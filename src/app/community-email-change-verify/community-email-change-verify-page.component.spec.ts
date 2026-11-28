@@ -9,10 +9,10 @@ import { CommunityEmailChangeVerifyPageComponent } from './community-email-chang
 
 describe('CommunityEmailChangeVerifyPageComponent', () => {
   let fixture: ComponentFixture<CommunityEmailChangeVerifyPageComponent>;
-  let auth: { verifyEmailChange: ReturnType<typeof vi.fn>; clearCurrentUser: ReturnType<typeof vi.fn> };
+  let auth: { verifyEmailChange: ReturnType<typeof vi.fn>; clearCurrentUser: ReturnType<typeof vi.fn>; logout: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
-    auth = { verifyEmailChange: vi.fn(() => of({ status: 'EMAIL_UPDATED', detail: 'Email updated.' })), clearCurrentUser: vi.fn() };
+    auth = { verifyEmailChange: vi.fn(() => of({ status: 'EMAIL_UPDATED', detail: 'Email updated.' })), clearCurrentUser: vi.fn(), logout: vi.fn(() => of(void 0)) };
     TestBed.configureTestingModule({
       imports: [CommunityEmailChangeVerifyPageComponent],
       providers: [
@@ -39,5 +39,14 @@ describe('CommunityEmailChangeVerifyPageComponent', () => {
     expect(fixture.nativeElement.textContent).toContain("We couldn't complete this request");
     expect(fixture.nativeElement.textContent).not.toContain('token-value');
     expect(fixture.nativeElement.querySelector('button[type="button"]')).toBeTruthy();
+  });
+
+  it('offers safe sign-in continuation when the exact account is required', () => {
+    auth.verifyEmailChange.mockReturnValue(throwError(() => ({ status: 401, body: null })));
+    fixture = TestBed.createComponent(CommunityEmailChangeVerifyPageComponent);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('Sign in to continue');
+    expect(fixture.nativeElement.textContent).not.toContain('token-value');
+    expect(fixture.nativeElement.querySelector('a[routerlink="/sign-in"]')).toBeTruthy();
   });
 });

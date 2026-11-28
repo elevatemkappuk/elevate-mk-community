@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { CommunityApiError, CommunityAuthService } from '../api/community-auth.service';
 import { CommunityAccountShellComponent } from '../shared/ui/account-shell/community-account-shell.component';
@@ -18,6 +18,7 @@ type SignInForm = { email: FormControl<string>; password: FormControl<string>; }
 export class SignInPageComponent {
   private readonly auth = inject(CommunityAuthService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly notifications = inject(NotificationService);
 
   readonly signInForm = new FormGroup<SignInForm>({
@@ -38,7 +39,7 @@ export class SignInPageComponent {
     const { email, password } = this.signInForm.getRawValue();
     this.submitting.set(true);
     this.auth.login(email, password).subscribe({
-      next: () => void this.router.navigateByUrl('/community', { replaceUrl: true }),
+      next: () => void this.router.navigateByUrl(this.safeReturnUrl(), { replaceUrl: true }),
       error: (error: CommunityApiError) => this.handleError(error),
     });
   }
@@ -68,5 +69,10 @@ export class SignInPageComponent {
       return;
     }
     this.notifications.error("We couldn't sign you in right now. Please try again.");
+  }
+
+  private safeReturnUrl(): string {
+    const returnUrl = this.route.snapshot?.queryParamMap?.get('returnUrl') ?? '';
+    return returnUrl.startsWith('/community/account/verify-email/') && !returnUrl.startsWith('//') ? returnUrl : '/community';
   }
 }
