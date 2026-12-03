@@ -260,10 +260,12 @@ The verification link opens:
 /community/account/verify-email/:requestId/:token
 ```
 
-The page automatically posts the route credentials once to the public-capable,
+The page automatically posts the route credentials once to the authenticated,
 CSRF-protected API endpoint. A successful response updates the canonical
-Person/User email atomically, queues provider synchronization and an
-old-email security notification, clears the current frontend session state,
+Person/User email atomically. Completion requires the exact Community account
+to be signed in; an unauthenticated or different account is sent through a
+safe sign-in continuation. It revokes the affected credentials, queues provider
+synchronization and an old-email security notification, clears the current frontend session state,
 and shows a sign-in action. The page replaces the URL after the attempt so
 the token is removed from browser history where practical. It never
 auto-signs the member in. Invalid or expired links use generic safe wording;

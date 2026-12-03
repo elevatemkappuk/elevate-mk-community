@@ -145,6 +145,12 @@ The current tooling baseline is:
 - `package-lock.json` lockfile version 3;
 - `npm ci` for deterministic CI installation.
 
+This is a recorded runtime discrepancy: GitHub Actions currently uses Node
+`22.12.0`, while `package.json`, `.node-version` and Railway use Node
+`22.14.0`. No runtime configuration is changed by this documentation update.
+The discrepancy should be resolved through a separately approved runtime
+change; until then local and CI runtime parity is not established.
+
 The manifest and lockfile must remain synchronized. `npm ci` intentionally
 rejects dependency drift rather than silently rewriting the lockfile.
 
@@ -164,6 +170,54 @@ The sequence is:
 The complete suite is used because it is currently small and fast enough that
 a selected short suite is unnecessary. Test counts are not a permanent
 guarantee.
+
+## Testing and regression acceptance
+
+Community unit tests use the Angular `@angular/build:unit-test` builder
+configured in [`angular.json`](../angular.json) and resolved as
+`@angular/build` `21.2.24` in [`package-lock.json`](../package-lock.json). That
+installed builder currently runs Vitest with `isolate: false` (verified in the
+lockfile-resolved installed executor source), so specs in a worker must not
+rely on a fresh module environment between files. Recheck this implementation
+detail after Angular or Vitest upgrades.
+Vitest module mocks and cached imports can outlive an individual test. Keep
+module mocks deliberate and stable, restore or clear spies and mock state in
+hooks, and do not depend on changing an imported module's implementation
+between tests. Prefer configuring the existing Angular injectable services
+through `TestBed` providers when a test needs a replaceable API or state
+boundary; introduce a test adapter only where it reflects a real application
+boundary and provides a clear isolation benefit.
+
+The existing injectable API-service setup and `HttpTestingController` cleanup
+are illustrated in [`community-auth.service.spec.ts`](../src/app/api/community-auth.service.spec.ts).
+
+Tests must be deterministic and own the state they change. Await promises and
+observable completion explicitly; use controlled deferred promises or
+framework-supported async utilities instead of arbitrary sleeps or elapsed
+time assumptions. Where cancellation or overlapping requests exist, verify
+cleanup and that stale responses cannot change current state. Clean up
+subscriptions, timers, DOM fixtures, spies, global overrides, and mutable
+storage/state after each test. Do not leave work running after a test completes.
+
+Assertions must demonstrate the behavior and failure mode under test. Avoid
+assertions that merely confirm a mock was called when the returned state,
+visible result, request, or error can be checked. Exercise both successful and
+relevant rejected/error paths. Do not skip failing tests or suppress genuine
+errors to conceal regressions. Every asynchronous operation must be awaited,
+returned, or intentionally handled; a passing run must have no unhandled
+promise rejections.
+
+For validation, start with the affected spec or narrow test selection, then
+run related specs and the complete suite when the change touches shared state,
+authentication, routing, API integration, or several components. The standard
+CI command remains the full suite. Record implementation status separately
+from focused local validation, related/full local validation, and CI status.
+Only a successful applicable workflow run against the candidate commit is
+GitHub CI acceptance; local success alone is not CI acceptance.
+
+The current GitHub workflow runs configuration tests, all Angular unit tests
+and a production build. There is no Community E2E workflow, so browser behavior
+and deployed-site behavior are not verified by this CI gate.
 
 ## Current CI limitations
 

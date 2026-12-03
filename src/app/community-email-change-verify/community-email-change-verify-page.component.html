@@ -22,6 +22,16 @@
       <p>The verification link may be invalid or expired. Sign in using your current account details and request another change if needed.</p>
       <a class="primary-action" routerLink="/sign-in">Go to sign in</a>
     </section>
+  } @else if (state() === 'authentication-required') {
+    <section class="verification-panel" aria-live="assertive">
+      <p class="eyebrow">Elevate MK account</p>
+      <h1 id="verification-title">Sign in to continue</h1>
+      <p>Sign in as the Community account that requested this email change. Your verification link will remain available for the continuation.</p>
+      <div class="actions">
+        <a class="primary-action" [routerLink]="['/sign-in']" [queryParams]="{ returnUrl: signInContinuation() }">Go to sign in</a>
+        <button class="primary-action" type="button" (click)="switchAccount()">Switch account</button>
+      </div>
+    </section>
   } @else {
     <section class="verification-panel" aria-live="assertive">
       <p class="eyebrow">Elevate MK account</p>
