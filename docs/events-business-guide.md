@@ -1,7 +1,7 @@
 # Community Events Business Guide
 
-Status: **Approved business baseline; API Phase 2.1/2.2 foundations are
-implemented, while Community Event discovery and screens remain Proposed.**
+Status: **Approved business baseline; API Phase 2.5 contracts are implemented,
+while Community Event discovery and screens remain Proposed.**
 
 ## Purpose
 

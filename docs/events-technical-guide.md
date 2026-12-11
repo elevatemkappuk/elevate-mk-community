@@ -1,7 +1,7 @@
 # Community Events Technical Guide
 
-Status: **Phase 2.1 consumer API and Phase 2.2 governance implemented/source-
-inspected; Community integration and consumer UI remain Proposed.**
+Status: **Phase 2.5 API contracts implemented/source-inspected; Community
+integration and consumer UI remain Proposed.**
 
 ## Purpose and scope
 
@@ -30,6 +30,8 @@ Implemented by the API (Community UI does not yet consume it):
   `format`, `location_name`, `venue`, `category`, `status`, and the
   date-derived `lifecycle`.
 - Backend publication, archive, invitation-only and membership filtering.
+- Eligible anonymous promotional previews, API-streamed media, opaque
+  Speaker/Sponsor UUID routes, and authorization-aware calendar export.
 
 Proposed/unimplemented:
 
