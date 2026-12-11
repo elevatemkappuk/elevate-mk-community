@@ -13,7 +13,8 @@ import { CommunityDirectoryPageComponent } from './community-directory/community
 import { CommunityDirectoryProfilePageComponent } from './community-directory/community-directory-profile-page.component';
 import { CommunityEmailChangeVerifyPageComponent } from './community-email-change-verify/community-email-change-verify-page.component';
 import { CommunityEventsPageComponent } from './community-events/community-events-page.component';
-import { CommunityEventUnavailablePageComponent } from './community-events/community-event-unavailable-page.component';
+import { CommunityEventDetailPageComponent } from './community-events/community-event-detail-page.component';
+import { CommunityRelatedResourcePageComponent } from './community-events/community-related-resource-page.component';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'join' },
@@ -27,7 +28,10 @@ export const routes: Routes = [
   { path: 'community/account/verify-email/:requestId/:token', component: CommunityEmailChangeVerifyPageComponent },
   { path: 'community', loadComponent: () => import('./community-home/community-home-page.component').then((module) => module.CommunityHomePageComponent), canActivate: [communityAuthGuard] },
   { path: 'community/events', component: CommunityEventsPageComponent, canActivate: [communityAuthGuard] },
-  { path: 'community/events/:eventId', component: CommunityEventUnavailablePageComponent, canActivate: [communityAuthGuard] },
+  { path: 'community/events/:eventId', component: CommunityEventDetailPageComponent, canActivate: [communityAuthGuard] },
+  { path: 'community/event-series/:resourceId', component: CommunityRelatedResourcePageComponent, data: { resource: 'series' }, canActivate: [communityAuthGuard] },
+  { path: 'community/speakers/:resourceId', component: CommunityRelatedResourcePageComponent, data: { resource: 'speaker' }, canActivate: [communityAuthGuard] },
+  { path: 'community/sponsors/:resourceId', component: CommunityRelatedResourcePageComponent, data: { resource: 'sponsor' }, canActivate: [communityAuthGuard] },
   { path: 'community/community', loadComponent: () => import('./community-feed/community-feed-page.component').then((module) => module.CommunityFeedPageComponent), canActivate: [communityAuthGuard] },
   { path: 'community/community/post/new', loadComponent: () => import('./community-feed/community-post-create-page.component').then((module) => module.CommunityPostCreatePageComponent), canActivate: [communityAuthGuard] },
   { path: 'community/community/post/:postId/edit', loadComponent: () => import('./community-feed/community-post-edit-page.component').then((module) => module.CommunityPostEditPageComponent), canActivate: [communityAuthGuard] },

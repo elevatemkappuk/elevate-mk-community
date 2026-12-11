@@ -67,6 +67,26 @@ describe('CommunityApiService', () => {
     request.flush({ count: 0, next: null, previous: null, results: [] });
   });
 
+  it('uses UUID consumer detail, related-resource and calendar contracts', () => {
+    service.getEvent('event-1').subscribe();
+    let request = http.expectOne('/api/v1/community/events/event-1/');
+    expect(request.request.withCredentials).toBe(true);
+    request.flush({});
+    service.getEventSeries('series-1').subscribe();
+    request = http.expectOne('/api/v1/community/event-series/series-1/');
+    request.flush({});
+    service.getSpeaker('speaker-1').subscribe();
+    request = http.expectOne('/api/v1/community/speakers/speaker-1/');
+    request.flush({});
+    service.getSponsor('sponsor-1').subscribe();
+    request = http.expectOne('/api/v1/community/sponsors/sponsor-1/');
+    request.flush({});
+    service.downloadEventCalendar('event-1').subscribe();
+    request = http.expectOne('/api/v1/community/events/event-1/calendar/');
+    expect(request.request.responseType).toBe('blob');
+    request.flush(new Blob(['BEGIN:VCALENDAR'], { type: 'text/calendar' }));
+  });
+
   it('loads a Community post detail by encoded public id', () => {
     service.getCommunityPost('post/one').subscribe();
     const request = http.expectOne('/api/v1/community/posts/post%2Fone/');

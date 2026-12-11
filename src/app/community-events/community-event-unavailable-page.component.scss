@@ -1,6 +1,0 @@
-.event-unavailable-shell { min-height: 100vh; background: var(--elevate-page); color: var(--elevate-black); }
-.event-unavailable-main { width: min(720px, calc(100% - 2rem)); margin: 0 auto; padding: 5rem 0; }
-.event-unavailable-main h1 { max-width: 12ch; margin: .4rem 0 1rem; font-size: clamp(2.4rem, 7vw, 5rem); line-height: .95; }
-.event-unavailable-main p:not(.eyebrow) { max-width: 52ch; line-height: 1.6; }
-.event-unavailable-link { display: inline-flex; margin-top: 1.5rem; padding: .8rem 1.1rem; border-radius: 999px; background: var(--elevate-gold); color: var(--elevate-black); font-weight: 700; text-decoration: none; }
-.event-unavailable-link:focus-visible { outline: 3px solid var(--elevate-focus); outline-offset: 3px; }

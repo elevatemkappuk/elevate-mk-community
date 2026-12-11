@@ -1,0 +1,18 @@
+<div class="related-resource-shell">
+  <app-community-header [authenticated]="true" [signingOut]="signingOut()" (signOut)="signOut()" />
+  <main class="related-resource-main" aria-labelledby="resource-title">
+    @if (loading()) { <p class="resource-state" role="status">Loading {{ kind() }} details…</p> }
+    @else if (error()) { <section class="resource-state" role="alert"><h1>This {{ kind() }} is unavailable.</h1><p>The resource may have been withdrawn or is not available to your account.</p><button type="button" (click)="retry()">Try again</button><a routerLink="/community/events">Back to Events</a></section> }
+    @else if (resource(); as data) {
+      <a class="resource-back" routerLink="/community/events">← Back to Events</a>
+      <header class="resource-header">
+        @if (photoUrl(); as photo) { <img crossorigin="use-credentials" [src]="photo" [alt]="title()" /> } @else if (logoUrl(); as logo) { <img crossorigin="use-credentials" [src]="logo" [alt]="title() + ' logo'" /> } @else { <div class="resource-avatar" aria-hidden="true">{{ title().slice(0, 2).toUpperCase() }}</div> }
+        <div><p class="eyebrow">{{ kind() === 'series' ? 'Event Series' : kind() === 'speaker' ? 'Speaker' : 'Event partner' }}</p><h1 id="resource-title">{{ title() }}</h1><p>{{ description() }}</p></div>
+      </header>
+      @if (kind() === 'speaker' && 'linkedin_url' in data && safeExternalUrl(data.linkedin_url); as linkedin) { <a class="resource-external" [href]="linkedin" target="_blank" rel="noopener noreferrer">LinkedIn</a> }
+      @if (kind() === 'sponsor' && 'website_url' in data && safeExternalUrl(data.website_url); as website) { <a class="resource-external" [href]="website" target="_blank" rel="noopener noreferrer">Visit website</a> }
+      @if (kind() === 'series' && occurrences().length) { <section class="resource-events"><p class="eyebrow">Events in this Series</p><h2>Related Events</h2><div class="resource-event-grid">@for (event of occurrences(); track event.public_id) { <app-community-event-card [event]="event" /> }</div></section> }
+      @if (kind() !== 'series' && engagements().length) { <section class="resource-events"><p class="eyebrow">Related Events</p><h2>Event appearances</h2><div class="resource-occurrences">@for (event of engagements(); track event.public_id) { <a [routerLink]="['/community/events', event.public_id]"><strong>{{ event.name }}</strong><span>{{ occurrenceDate(event) }}@if (event.role) { · {{ event.role }} }</span></a> }</div></section> }
+    }
+  </main>
+</div>

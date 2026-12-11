@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 
@@ -12,7 +13,7 @@ import { CommunityPostCardComponent } from '../community-feed/community-post-car
 import { CommunityNextEventCardComponent } from '../community-events/community-next-event-card.component';
 
 @Component({ selector: 'app-community-home-page', imports: [CommunityHeaderComponent, CommunityConnectionCardComponent, CommunityPostCardComponent, CommunityNextEventCardComponent, ProfileAvatarComponent, RouterLink], templateUrl: './community-home-page.component.html', styleUrl: './community-home-page.component.scss', changeDetection: ChangeDetectionStrategy.OnPush })
-export class CommunityHomePageComponent implements OnInit {
+export class CommunityHomePageComponent implements OnInit, OnDestroy {
   private readonly auth = inject(CommunityAuthService);
   private readonly api = inject(CommunityApiService);
   private readonly profileService = inject(CommunityProfileService);
@@ -33,14 +34,17 @@ export class CommunityHomePageComponent implements OnInit {
   readonly nextEvent = signal<CommunityEvent | null>(null);
   readonly nextEventLoading = signal(true);
   readonly nextEventError = signal(false);
+  private authEpochSubscription?: Subscription;
 
   ngOnInit(): void {
+    this.authEpochSubscription = this.auth.authenticationEpoch$.subscribe(() => { this.nextEvent.set(null); this.nextEventLoading.set(false); this.nextEventError.set(true); });
     this.user.set(this.auth.currentUser());
     this.loadProfile();
     this.loadRequests();
     this.loadCommunityPosts();
     this.loadNextEvent();
   }
+  ngOnDestroy(): void { this.authEpochSubscription?.unsubscribe(); }
 
   signOut(): void { if (this.signingOut()) return; this.nextEvent.set(null); this.signingOut.set(true); this.auth.logout().subscribe({ next: () => this.router.navigateByUrl('/join'), error: () => this.signingOut.set(false) }); }
 

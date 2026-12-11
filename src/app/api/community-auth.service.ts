@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { Observable, of, throwError } from 'rxjs';
+import { Observable, of, Subject, throwError } from 'rxjs';
 import { catchError, map, shareReplay, switchMap, tap } from 'rxjs/operators';
 
 import { API_CONFIG } from '../core/http/api-config';
@@ -22,8 +22,12 @@ export class CommunityAuthService {
   private csrfBootstrap$: Observable<void> | null = null;
   private currentUserRequest$: Observable<CommunityUser | null> | null = null;
   private authenticationEpoch = 0;
+  private readonly authenticationEpochChanges = new Subject<number>();
+  readonly authenticationEpoch$ = this.authenticationEpochChanges.asObservable();
 
   getAuthenticationEpoch(): number { return this.authenticationEpoch; }
+
+  private advanceAuthenticationEpoch(): number { this.authenticationEpoch += 1; this.authenticationEpochChanges.next(this.authenticationEpoch); return this.authenticationEpoch; }
 
   readonly currentUser = signal<CommunityUser | null>(null);
   readonly sessionLoaded = signal(false);
@@ -77,14 +81,14 @@ export class CommunityAuthService {
   }
 
   setCurrentUser(user: CommunityUser): void {
-    this.authenticationEpoch += 1;
+    this.advanceAuthenticationEpoch();
     this.currentUser.set(user);
     this.sessionLoaded.set(true);
     this.currentUserRequest$ = of(user);
   }
 
   login(email: string, password: string): Observable<CommunityUser> {
-    const loginEpoch = ++this.authenticationEpoch;
+    const loginEpoch = this.advanceAuthenticationEpoch();
     return this.bootstrapCsrf().pipe(
       switchMap(() => this.http.post<CommunityUser>(
         `${this.apiConfig.apiBaseUrl}/community/login/`,
@@ -111,7 +115,7 @@ export class CommunityAuthService {
   }
 
   activate(invitationId: string, token: string, password: string, confirmPassword: string): Observable<CommunityActivationResponse> {
-    const activationEpoch = ++this.authenticationEpoch;
+    const activationEpoch = this.advanceAuthenticationEpoch();
     return this.bootstrapCsrf().pipe(
       switchMap(() => this.http.post<CommunityActivationResponse>(
         `${this.apiConfig.apiBaseUrl}/community/activate/${encodeURIComponent(invitationId)}/${encodeURIComponent(token)}/`,
@@ -162,7 +166,7 @@ export class CommunityAuthService {
   }
 
   clearCurrentUser(): void {
-    this.authenticationEpoch += 1;
+    this.advanceAuthenticationEpoch();
     this.csrfBootstrap$ = null;
     clearCommunityCsrfToken();
     this.currentUser.set(null);

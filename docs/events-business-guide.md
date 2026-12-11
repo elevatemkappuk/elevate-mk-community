@@ -1,7 +1,9 @@
 # Community Events Business Guide
 
-Status: **Approved business baseline; Community Phase 2.6B discovery is source
-implemented and awaiting final hardening verification.**
+Status: **Approved business baseline; Community Phase 2.7 content experience is
+source implemented. The connected API migration state and a read-only Event
+detail probe were verified on 11 December 2026; final hardening remains
+outstanding.**
 
 ## Purpose
 
@@ -11,13 +13,12 @@ Event Content & Discovery will help eligible people find authoritative Elevate M
 
 - Mobile guests can currently discover published public Events only. Promoted
   members-only previews are governed by the API but are not exposed yet.
-- Active members can access authorized Event discovery through the Phase 2.4
-  API projection; full Event detail pages remain unimplemented.
+- Active members can access authorized Event discovery and content through the
+  Phase 2.4 API projection; unavailable sections are omitted.
 
-Phase 2.1 provides the shared read-only API foundation. At this stage guests
-receive published public Events and active members may also receive published
-members-only Events. Promotional previews and full Event detail screens remain
-later-stage work.
+Phase 2.1 provides the shared read-only API foundation. Guests receive
+published public Events and active members may also receive published
+members-only Events. Promotional previews remain later-stage governance work.
 
 Phase 2.2 adds the backend governance needed for a future promotional preview:
 staff approval, a separate promotional summary and an explicitly approved
@@ -59,9 +60,9 @@ not become discoverable through search.
 
 ## Event details
 
-An Event may include its title, cover, dates, description, format, safe location, Series, Speakers, Sponsors, Agenda, media and approved online information. Empty or unauthorized sections are omitted.
+An Event may include its title, cover, dates, description, format, safe location, Series, Speakers, Sponsors, Agenda and media. Online joining information is currently unavailable by design; no joining credentials or instructions are shown. Empty or unauthorized sections are omitted.
 
-Speakers and Sponsors are shown only through approved professional or recognition information. Agenda content comes from the authoritative published programme. Venue details respect privacy and location restrictions.
+Speakers and Sponsors are shown only through approved professional or recognition information. Agenda content comes from the authoritative published programme. Venue details respect privacy and location restrictions. If the service fails while loading details, the Community explains that the service is temporarily unavailable; it does not present a server failure as an account access restriction.
 
 ## Audience and promotional previews
 
@@ -79,21 +80,24 @@ Promotional previews never include the restricted description, exact venue/addre
 
 ## Media and online information
 
-Event media inherits the Event’s audience restriction and may be more restricted. Protected media is checked by the backend each time it is requested. Public caching is subject to future verification. Online joining information is protected by default and is never included in promotional previews.
+Event media inherits the Event’s audience restriction and may be more restricted. Protected media is checked by the backend each time it is requested. Public caching is subject to future verification. Online joining is currently fail-closed because the API returns no authorized joining information; no credentials or joining instructions are shown.
 
 ## Sharing and calendars
 
-Sharing uses a stable HTTPS Event link. A link does not grant access. Community web authentication may be required, and Mobile will support future native deep linking. Adding an Event to a personal calendar exports authorized dates, times and timezone information only. It does not register, save or otherwise associate the person with the Event.
+Sharing uses a UUID-based Community Event link and does not grant access; canonical-origin consistency remains runtime-unverified. Community web authentication may be required, and Mobile will support future native deep linking. Calendar export includes authorized dates, times, timezone, description, location and optional canonical URL, but no joining credentials. It does not register, save or otherwise associate the person with the Event.
 
 ## Privacy and current limitations
 
 The API is authoritative for publication, membership and audience access. The
 Public website is outside scope. Community discovery and homepage integration
-are implemented in source, while full detail content, rich media, native deep
-links and calendar actions remain unimplemented and unverified. The current
-Event list contract does not provide cover-media references, so cards use the
-approved media URL only when supplied and otherwise show a branded fallback;
-no per-card detail requests are made.
+are implemented in source. The connected API database now contains the
+Speaker and Sponsor public UUIDs required by Event detail and related-resource
+contracts; populated eligible Speaker/Sponsor projections still require
+representative published data for runtime verification. Browser verification
+remains outstanding. Native Mobile deep links remain outside scope. The current Event
+list contract does not provide cover-media references, so list cards normally
+use a branded fallback and do not fetch detail data per card. Detail pages
+consume authorized media preview URLs when returned.
 
 Viewing, sharing or calendaring an Event does not register a person. Saved Events, Going controls, attendee lists/counts, participation, ticketing, payments and networking are deferred.
 
