@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, OnInit, ViewChild, inject, signal } from '@angular/core';
 import { ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 
 import {
@@ -41,7 +41,7 @@ type ProfileForm = FormGroup<{
 
 @Component({
   selector: 'app-community-profile-edit-page',
-  imports: [ReactiveFormsModule, CommunityHeaderComponent, SelectComponent, MultiSelectComponent, ProfileAvatarComponent],
+  imports: [ReactiveFormsModule, RouterLink, CommunityHeaderComponent, SelectComponent, MultiSelectComponent, ProfileAvatarComponent],
   templateUrl: './community-profile-edit-page.component.html',
   styleUrl: './community-profile-edit-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
