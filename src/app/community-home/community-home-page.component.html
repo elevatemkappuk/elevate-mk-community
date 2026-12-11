@@ -52,6 +52,14 @@
       }
     }
 
+    @if (nextEventLoading()) {
+      <p class="home-profile-status" role="status">Loading the next Event…</p>
+    } @else if (nextEvent(); as event) {
+      <section class="home-next-event" aria-label="Next Event"><app-community-next-event-card [event]="event" /></section>
+    } @else if (nextEventError()) {
+      <p class="home-profile-error" role="alert">The next Event is temporarily unavailable. <button type="button" (click)="retryNextEvent()">Try again</button></p>
+    }
+
     <section class="home-secondary-grid" style="order: 4" aria-label="Community progress and destinations">
       @if (profile(); as data) {
         <section class="home-progress" aria-labelledby="home-progress-title">

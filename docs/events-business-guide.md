@@ -1,7 +1,7 @@
 # Community Events Business Guide
 
-Status: **Approved business baseline; API Phase 2.5 contracts are implemented,
-while Community Event discovery and screens remain Proposed.**
+Status: **Approved business baseline; Community Phase 2.6B discovery is source
+implemented and awaiting final hardening verification.**
 
 ## Purpose
 
@@ -11,13 +11,13 @@ Event Content & Discovery will help eligible people find authoritative Elevate M
 
 - Mobile guests can currently discover published public Events only. Promoted
   members-only previews are governed by the API but are not exposed yet.
-- Active members can access authorized full permitted Event content through the
-  Phase 2.4 API projection; Community Event pages remain unimplemented.
+- Active members can access authorized Event discovery through the Phase 2.4
+  API projection; full Event detail pages remain unimplemented.
 
 Phase 2.1 provides the shared read-only API foundation. At this stage guests
 receive published public Events and active members may also receive published
-members-only Events. Promotional previews, Event screens and Next Event
-homepage integration remain later-stage work.
+members-only Events. Promotional previews and full Event detail screens remain
+later-stage work.
 
 Phase 2.2 adds the backend governance needed for a future promotional preview:
 staff approval, a separate promotional summary and an explicitly approved
@@ -31,13 +31,13 @@ make promotional previews available in the Community experience yet.
 
 ## Homepage and Next Event
 
-Community web and Mobile are proposed to include a prominent Event area when
-eligible content exists. The approved Next Event rule is the earliest eligible
+Community web and Mobile retain a prominent Event integration when eligible
+content exists. The approved Next Event rule is the earliest eligible
 future Event: published, upcoming, audience-authorized, not cancelled, not
 postponed, not archived and not invitation-only. No staff member selects it
 manually, and it is not a Featured Event. The API now has the source-inspected
 request-time `/api/v1/community/events/?next_event=true` query; it is not a stored field,
-and Community does not consume it.
+and Community consumes it for the homepage card.
 
 If no eligible Next Event exists, the homepage Event area is omitted. Featured Events are deferred and must not be confused with Next Event or promotional visibility.
 
@@ -51,9 +51,8 @@ If no eligible Next Event exists, the homepage Event area is omitted. Featured E
 
 ## Search and filtering
 
-Keyword, category, date, format, location, audience, Series, lifecycle and
-status filters are now source-inspected in the API consumer list. Community
-does not yet provide a discovery UI or consume those parameters. Results,
+Keyword, date, format, location and audience controls are available in the
+Community discovery UI. Results,
 counts, filter options and pagination must be based only on content that the
 current audience may see. Internal tags and restricted Event information must
 not become discoverable through search.
@@ -89,11 +88,12 @@ Sharing uses a stable HTTPS Event link. A link does not grant access. Community 
 ## Privacy and current limitations
 
 The API is authoritative for publication, membership and audience access. The
-Public website is outside scope. The consumer Event list, detail and Next
-Event API contracts are source-inspected in the current API worktree, but
-Community Event pages, consumer query UI, Next Event homepage integration,
-media, native deep links and calendar actions are not yet implemented or
-verified.
+Public website is outside scope. Community discovery and homepage integration
+are implemented in source, while full detail content, rich media, native deep
+links and calendar actions remain unimplemented and unverified. The current
+Event list contract does not provide cover-media references, so cards use the
+approved media URL only when supplied and otherwise show a branded fallback;
+no per-card detail requests are made.
 
 Viewing, sharing or calendaring an Event does not register a person. Saved Events, Going controls, attendee lists/counts, participation, ticketing, payments and networking are deferred.
 

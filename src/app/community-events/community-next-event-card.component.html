@@ -1,0 +1,10 @@
+<article class="next-event-card">
+  <div class="next-event-card-copy">
+    <p class="eyebrow">Your next Event</p>
+    <h2>{{ event().name }}</h2>
+    <p class="next-event-meta"><span>{{ dateLabel() }}</span><span>{{ timeLabel() }}</span><span>{{ event().format === 'ONLINE' ? 'Online' : 'In person' }}</span></p>
+    <p class="next-event-location">{{ locationLabel() }}</p>
+    @if (event().membership_required) { <span class="next-event-badge">Members only</span> }
+  </div>
+  <a class="next-event-action" [routerLink]="['/community/events', event().public_id]">See Event</a>
+</article>

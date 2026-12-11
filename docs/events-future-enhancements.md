@@ -31,6 +31,7 @@ Each item below requires fresh requirements, architecture, privacy/security revi
 
 The approved Phase 2 Next Event requirement is not listed as a separately
 deferred enhancement. Its request-time API contract is source-inspected in the
-current API worktree, while the Community/Mobile client projection and runtime
-verification remain unimplemented. It requires no staff designation or
+current API worktree, while Mobile consumption and runtime verification remain
+unimplemented. Community discovery and Next Event are separate
+implemented/source-inspected capabilities. It requires no staff designation or
 database field.

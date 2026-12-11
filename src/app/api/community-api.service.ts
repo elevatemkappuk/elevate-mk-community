@@ -189,11 +189,76 @@ export interface DirectoryQuery {
   page_size?: number;
 }
 
+export type CommunityEventLifecycle = 'upcoming' | 'ongoing' | 'past' | 'all';
+export type CommunityEventFormat = 'IN_PERSON' | 'ONLINE';
+export type CommunityEventAudience = 'PUBLIC' | 'MEMBERS_ONLY';
+
+export interface CommunityEventMedia {
+  public_id: string;
+  purpose: string;
+  media_kind: string;
+  preview_url?: string | null;
+  alt_text?: string;
+}
+
+export interface CommunityEvent {
+  public_id: string;
+  slug: string | null;
+  name: string;
+  short_description?: string;
+  promotional_summary?: string;
+  start_at: string;
+  end_at: string | null;
+  timezone: string;
+  format: CommunityEventFormat;
+  location_name?: string;
+  location?: string | null;
+  venue?: string | null;
+  category: string | null;
+  status: 'SCHEDULED' | 'COMPLETED' | 'CANCELLED' | 'POSTPONED';
+  lifecycle: 'upcoming' | 'ongoing' | 'past';
+  membership_required?: boolean;
+  media?: CommunityEventMedia[];
+}
+
+export interface CommunityEventPage {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: CommunityEvent[];
+}
+
+export interface CommunityEventQuery {
+  q?: string;
+  from_date?: string;
+  to_date?: string;
+  format?: CommunityEventFormat;
+  location?: string;
+  audience?: CommunityEventAudience;
+  lifecycle?: CommunityEventLifecycle;
+  page?: number;
+  next_event?: boolean;
+}
+
 @Injectable({ providedIn: 'root' })
 export class CommunityApiService {
   private readonly http = inject(HttpClient);
   private readonly apiConfig = inject(API_CONFIG);
   private readonly auth = inject(CommunityAuthService);
+
+  getEvents(query: CommunityEventQuery = {}): Observable<CommunityEventPage> {
+    let params = new HttpParams();
+    if (query.q?.trim()) params = params.set('q', query.q.trim());
+    if (query.from_date) params = params.set('from_date', query.from_date);
+    if (query.to_date) params = params.set('to_date', query.to_date);
+    if (query.format) params = params.set('format', query.format);
+    if (query.location?.trim()) params = params.set('location', query.location.trim());
+    if (query.audience) params = params.set('audience', query.audience);
+    if (query.lifecycle && query.lifecycle !== 'upcoming') params = params.set('lifecycle', query.lifecycle);
+    if (query.page && query.page > 1) params = params.set('page', query.page);
+    if (query.next_event) params = params.set('next_event', 'true');
+    return this.http.get<CommunityEventPage>(`${this.apiConfig.apiBaseUrl}/community/events/`, { params, withCredentials: true });
+  }
 
   getIndustries(): Observable<IndustryOption[]> {
     return this.http.get<IndustryOption[]>(`${this.apiConfig.apiBaseUrl}/community/industries/`);

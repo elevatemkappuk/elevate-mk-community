@@ -1,13 +1,13 @@
 # Community Events Technical Guide
 
-Status: **Phase 2.5 API contracts implemented/source-inspected; Community
-integration and consumer UI remain Proposed.**
+Status: **Phase 2.6B Community discovery implemented in source; automated and
+browser verification deferred to Phase 9 hardening.**
 
 ## Purpose and scope
 
 This guide documents how the Angular Community web portal will consume the authoritative Django Events domain during Phase 2 Event Content & Discovery. It is application-specific; the API repository remains authoritative for domain models, API contracts, authentication, authorization and media policy.
 
-Phase 2 includes authenticated Community discovery and content pages, homepage Next Event integration, members-only promotional previews, search, sharing, calendar actions and accessibility. The Public website, Saved Events, participation, ticketing and Featured Events are out of scope. The supplied screenshots are provisional visual references only.
+Phase 2.6B includes authenticated Community discovery, homepage Next Event integration, server-backed search/filtering/pagination and accessible Event cards. Full Event content pages, sharing, calendar actions, participation, ticketing and Featured Events are deferred. The supplied screenshots are provisional visual references only.
 
 ## Current implementation status
 
@@ -17,6 +17,9 @@ Implemented/source-inspected:
 - Django session authentication, CSRF bootstrap and `withCredentials` requests.
 - Authenticated route guard, account shell, header, loading/error/empty states and responsive patterns.
 - Existing Community profile, feed, directory and connection API clients.
+- `/community/events` discovery route with Upcoming, Ongoing and Past views, query-string filters, pagination and loading/empty/error states.
+- Reusable Event cards and a homepage Next Event card using the authoritative `next_event=true` API query. Event detail links currently land on an explicit Phase 2.7 placeholder; no detail content is implemented.
+- Authentication-epoch checks prevent late Event responses from repopulating state after logout or authorization loss.
 
 Implemented by the API (Community UI does not yet consume it):
 
@@ -39,11 +42,10 @@ restoring cleared identity, and the HTTP boundary validates exact origin and
 API-path descendants before attaching cookies or CSRF headers. Tests were
 added but not executed.
 
-Proposed/unimplemented:
+Deferred or not yet implemented:
 
-- Community consumer Event API integration and Event routes.
-- Event cards, discovery filters, detail pages, media, sharing and calendar actions.
-- Homepage Next Event section.
+- Full Event detail pages, sharing, calendar actions and rich media sections.
+- Category, Series and status controls not exposed by the current 2.6B UI.
 
 Implemented governance in the API but not yet consumed by Community:
 
@@ -134,13 +136,13 @@ browser verification remains outstanding.
 
 Upcoming is the ordinary default discovery view. Ongoing and past Events remain available according to the API contract. Search, counts, filters and pagination must be calculated only from authorized consumer-visible data.
 
-Next Event is a source-inspected query but is not yet a Community feature.
+Next Event is consumed by the Community homepage through the authoritative query.
 `GET /api/v1/community/events/?next_event=true` returns a normal one-item
 paginated result for the earliest audience-authorized future Event with
 `status=SCHEDULED`, ordered by start time and stable public ID. An empty result
 means the homepage section is omitted. It is request-time derived and is not a
 staff designation or stored field. Community must not derive it by filtering a
-partial client list; its homepage section remains unimplemented.
+partial client list; the homepage card uses the backend result directly.
 
 ## Details, media, state and utilities
 
@@ -152,13 +154,13 @@ Use explicit loading, empty, error, retry and authorization-loss states. Protect
 
 ## Routes, sharing and accessibility
 
-Proposed authenticated routes include `/community/events` and `/community/events/:eventId`. Authentication return handling must accept only known internal Event routes and must never become an open redirect. Native link handling belongs to Mobile; Community is the browser fallback.
+Implemented authenticated routes are `/community/events` and `/community/events/:eventId`; the latter is an explicit Phase 2.7 placeholder, not a detail implementation. Authentication return handling must accept only known internal Event routes and must never become an open redirect. Native link handling belongs to Mobile; Community is the browser fallback.
 
 New and modified web functionality targets WCAG 2.2 AA: semantic headings, keyboard access, visible focus, accessible names, status text not relying on color, responsive layouts, text resizing, reduced motion, labels, error announcements and first-invalid/focus behavior where applicable.
 
 ## Testing and validation strategy
 
-Future implementation stages must add API contract, authorization, projection, route, state, accessibility and negative disclosure tests. Automated suites and browser/UAT execution are deferred to final hardening under project policy. This guide records no test execution.
+Phase 2.6B adds API query, route and component regression coverage. Automated suites and browser/UAT execution are deferred to final hardening under project policy; added tests are not executed in this stage.
 
 ## Roadmap and dependencies
 

@@ -23,6 +23,8 @@ export class CommunityAuthService {
   private currentUserRequest$: Observable<CommunityUser | null> | null = null;
   private authenticationEpoch = 0;
 
+  getAuthenticationEpoch(): number { return this.authenticationEpoch; }
+
   readonly currentUser = signal<CommunityUser | null>(null);
   readonly sessionLoaded = signal(false);
 

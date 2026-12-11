@@ -51,6 +51,22 @@ describe('CommunityApiService', () => {
     request.flush({ count: 0, next: null, previous: null, results: [] });
   });
 
+  it('maps Event discovery filters and authoritative next-event selection', () => {
+    service.getEvents({ q: ' winter ', lifecycle: 'past', from_date: '2026-01-01', to_date: '2026-01-31', format: 'IN_PERSON', location: 'Milton Keynes', audience: 'MEMBERS_ONLY', page: 2 }).subscribe();
+    let request = http.expectOne((candidate) => candidate.url === '/api/v1/community/events/');
+    expect(request.request.params.get('q')).toBe('winter');
+    expect(request.request.params.get('lifecycle')).toBe('past');
+    expect(request.request.params.get('format')).toBe('IN_PERSON');
+    expect(request.request.params.get('audience')).toBe('MEMBERS_ONLY');
+    expect(request.request.params.get('page')).toBe('2');
+    request.flush({ count: 0, next: null, previous: null, results: [] });
+
+    service.getEvents({ next_event: true }).subscribe();
+    request = http.expectOne('/api/v1/community/events/?next_event=true');
+    expect(request.request.withCredentials).toBe(true);
+    request.flush({ count: 0, next: null, previous: null, results: [] });
+  });
+
   it('loads a Community post detail by encoded public id', () => {
     service.getCommunityPost('post/one').subscribe();
     const request = http.expectOne('/api/v1/community/posts/post%2Fone/');
