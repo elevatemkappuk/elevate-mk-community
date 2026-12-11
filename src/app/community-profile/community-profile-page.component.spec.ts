@@ -52,6 +52,18 @@ describe('CommunityProfilePageComponent', () => {
     expect(element.textContent).not.toContain('mobile');
   });
 
+  it('renders the approved profile banner and compact completion presentation from returned data', () => {
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('.profile-banner')).not.toBeNull();
+    expect(element.querySelector('.profile-banner h1')?.textContent).toContain('Amina Zulu');
+    expect(element.textContent).toContain('Member since September 2026');
+    expect(element.querySelector('.profile-banner app-profile-avatar .profile-avatar--placeholder')).not.toBeNull();
+    expect(element.querySelector('.profile-banner a[href="/community/profile/edit"]')).not.toBeNull();
+    expect(element.querySelector('.profile-banner a[href="/community/account"]')).not.toBeNull();
+    expect(element.querySelector('.completion-track')?.getAttribute('aria-valuenow')).toBe('4');
+    expect(element.querySelectorAll('.tag-list li').length).toBe(1);
+  });
+
   it('renders the returned profile photo while keeping Profile Progress backend-driven', () => {
     profileService.getProfile.mockReturnValue(of({ ...profile, community: { ...profile.community, photo_url: 'https://example.test/photo.jpg?signature=temporary' } }));
     fixture = TestBed.createComponent(CommunityProfilePageComponent);
@@ -78,6 +90,26 @@ describe('CommunityProfilePageComponent', () => {
 
   it('links the member to the read-only Account and preferences page', () => {
     expect(fixture.nativeElement.querySelector('a[href="/community/account"]')?.textContent).toContain('Account & preferences');
+    expect(fixture.nativeElement.querySelector('.profile-account-card')).toBeNull();
+  });
+
+  it('keeps completeness and Connect visibility in compact sidebar cards', () => {
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.textContent).toContain('Profile completeness');
+    expect(element.textContent).toContain('Visible to members');
+    expect(element.textContent).toContain('Discoverable in Connect');
+    expect(element.querySelector('.connect-status .profile-button')).not.toBeNull();
+  });
+
+  it('consolidates About, Skills and Interests without duplicate editorial headings', () => {
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('.profile-content-card')).not.toBeNull();
+    expect(element.querySelectorAll('.profile-content-card').length).toBe(1);
+    expect(element.textContent).toContain('About');
+    expect(element.textContent).not.toContain('Your Community story');
+    expect(element.textContent).not.toContain('What you bring');
+    expect(element.textContent).not.toContain('What inspires you');
+    expect(element.textContent).toContain('Professional details');
   });
 
   it('shows Edit visibility without exposing the directory id when hidden', () => {

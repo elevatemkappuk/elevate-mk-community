@@ -70,4 +70,18 @@ export class CommunityProfilePageComponent implements OnInit {
     if (!value) return '';
     return value.toLowerCase().replaceAll('_', ' ').replace(/(^|\s)\S/g, (letter) => letter.toUpperCase());
   }
+
+  completedProfileCount(profile: CommunityProfileResponse): number {
+    return [
+      profile.completion.name,
+      profile.completion.professional_details,
+      profile.completion.bio,
+      profile.completion.skills,
+      profile.completion.interests,
+    ].filter(Boolean).length;
+  }
+
+  profileCompletionPercent(profile: CommunityProfileResponse): number {
+    return Math.round((this.completedProfileCount(profile) / 5) * 100);
+  }
 }

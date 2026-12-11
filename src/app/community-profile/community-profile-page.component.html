@@ -1,96 +1,57 @@
 <div class="community-profile-shell">
   <app-community-header [authenticated]="true" [signingOut]="signingOut()" (signOut)="signOut()" />
-  <main class="profile-main" aria-labelledby="profile-title">
+  <main class="profile-main community-content-width" aria-labelledby="profile-title">
     @if (loading()) {
-      <section class="profile-state" aria-live="polite">
+      <section class="profile-state community-card" aria-live="polite">
         <p class="eyebrow">My profile</p><h1 id="profile-title">Loading your profile</h1>
         <p>We’re bringing your Community details together.</p>
       </section>
     } @else if (loadError()) {
-      <section class="profile-state" role="alert" aria-labelledby="profile-error-title">
+      <section class="profile-state community-card" role="alert" aria-labelledby="profile-error-title">
         <p class="eyebrow">My profile</p><h1 id="profile-error-title">We couldn’t load your profile</h1>
         <p>Please try again. Your account is still safe.</p>
         <button class="profile-button" type="button" (click)="retry()">Try again</button>
       </section>
     } @else if (profile(); as data) {
-      <section class="profile-intro" aria-labelledby="profile-title">
-        <div class="profile-heading">
-          <app-profile-avatar
-            [photoUrl]="data.community.photo_url"
-            [initials]="data.person.first_name.charAt(0) + data.person.last_name.charAt(0)"
-            [altText]="data.person.first_name + ' ' + data.person.last_name + ' profile photo'"
-            size="hero"
-          />
-          <div>
-            <p class="eyebrow">My profile</p><h1 id="profile-title">{{ data.person.first_name }} {{ data.person.last_name }}</h1>
-            @if (data.professional.job_title || data.professional.industry) {
-              <p class="identity-role">{{ data.professional.job_title }}@if (data.professional.job_title && data.professional.industry) { <span aria-hidden="true"> · </span> }{{ data.professional.industry?.label }}</p>
-            }
+      <section class="profile-banner" aria-labelledby="profile-title">
+        <div class="profile-banner-content">
+          <app-profile-avatar class="profile-banner-avatar" [photoUrl]="data.community.photo_url" [initials]="data.person.first_name.charAt(0) + data.person.last_name.charAt(0)" [altText]="data.person.first_name + ' ' + data.person.last_name + ' profile photo'" size="hero" />
+          <div class="profile-banner-copy">
+            <p class="eyebrow">Member since {{ data.membership.joined_at | date: 'MMMM y' }}</p>
+            <h1 id="profile-title">{{ data.person.first_name }} {{ data.person.last_name }}</h1>
+            @if (data.professional.job_title || data.professional.industry) { <p class="identity-role">{{ data.professional.job_title }}@if (data.professional.job_title && data.professional.industry) { <span aria-hidden="true"> · </span> }{{ data.professional.industry?.label }}</p> }
             @if (data.person.location) { <p class="identity-location">{{ data.person.location }}</p> }
-            <p class="member-context">Active Elevate MK Community member · Member since {{ data.membership.joined_at | date: 'd MMM y' }}</p>
           </div>
           <div class="profile-actions"><a class="profile-button" routerLink="/community/profile/edit">Edit profile</a><a class="profile-button secondary-action" routerLink="/community/account">Account &amp; preferences</a></div>
         </div>
-        @if (data.community.review_required) {
-          <aside class="review-banner" aria-labelledby="review-title">
-            <p class="eyebrow" id="review-title">Check your details</p>
-            <p>We already had some information associated with your Elevate MK membership. Please review your profile and make sure everything is up to date.</p>
-            <div class="review-actions">
-              <a class="profile-button" routerLink="/community/profile/edit" [state]="{ review: true }">Review profile</a>
-              <button class="profile-button review-confirm" type="button" [disabled]="acknowledgingReview()" (click)="acknowledgeReview()">{{ acknowledgingReview() ? 'Confirming...' : 'Looks good' }}</button>
+        <span class="profile-banner-orbit profile-banner-orbit-one" aria-hidden="true"></span><span class="profile-banner-orbit profile-banner-orbit-two" aria-hidden="true"></span>
+      </section>
+
+      @if (data.community.review_required) {
+        <aside class="review-banner community-card" aria-labelledby="review-title">
+          <div><p class="eyebrow" id="review-title">Check your details</p><p>We already had some information associated with your Elevate MK membership. Please review your profile and make sure everything is up to date.</p></div>
+          <div class="review-actions"><a class="profile-button" routerLink="/community/profile/edit" [state]="{ review: true }">Review profile</a><button class="profile-button review-confirm" type="button" [disabled]="acknowledgingReview()" (click)="acknowledgeReview()">{{ acknowledgingReview() ? 'Confirming...' : 'Looks good' }}</button></div>
+          @if (reviewError()) { <p class="review-error" role="alert">We couldn't confirm your review. Please try again.</p> }
+        </aside>
+      }
+
+      <div class="profile-layout">
+        <div class="profile-primary-column">
+          <section class="profile-card profile-content-card community-card" aria-labelledby="about-title">
+            <p class="eyebrow" id="about-title">About</p>
+            @if (data.community.bio) { <p class="profile-bio">{{ data.community.bio }}</p> } @else { <p class="empty-copy profile-bio">Your bio will appear here when you add one.</p> }
+            <div class="profile-tags-grid">
+              <div><p class="subsection-label" id="skills-title">Skills</p>@if (data.skills.length) { <ul class="tag-list" aria-labelledby="skills-title">@for (skill of data.skills; track skill.id) { <li>{{ skill.name }}</li> }</ul> } @else { <p class="empty-copy">No skills have been added yet.</p> }</div>
+              <div><p class="subsection-label" id="interests-title">Interests</p>@if (data.interests.length) { <ul class="tag-list" aria-labelledby="interests-title">@for (interest of data.interests; track interest.id) { <li>{{ interest.name }}</li> }</ul> } @else { <p class="empty-copy">No interests have been added yet.</p> }</div>
             </div>
-            @if (reviewError()) { <p class="review-error" role="alert">We couldn't confirm your review. Please try again.</p> }
-          </aside>
-        }
-      </section>
-      <section class="connect-status" aria-labelledby="connect-status-title">
-        <div>
-          <p class="eyebrow" id="connect-status-title">Connect profile</p>
-          @if (data.community.directory_visible) {
-            <h2>Visible to Community members</h2>
-            <p>Your profile is discoverable in Connect.</p>
-          } @else {
-            <h2>Your profile isn't currently discoverable in Connect.</h2>
-            <p>Choose whether Community members can find you from Edit profile.</p>
-          }
+          </section>
+          <section class="profile-card professional-details-card community-card" aria-labelledby="professional-title"><p class="eyebrow">Professional details</p><h2 id="professional-title">Professional details</h2><div class="profile-information-grid">@if (data.professional.job_title) { <div><span>Role</span><strong>{{ data.professional.job_title }}</strong></div> }@if (data.professional.company) { <div><span>Company</span><strong>{{ data.professional.company }}</strong></div> }@if (data.professional.industry) { <div><span>Industry</span><strong>{{ data.professional.industry.label }}</strong></div> }@if (data.professional.career_stage) { <div><span>Career stage</span><strong>{{ careerStageLabel(data.professional.career_stage) }}</strong></div> }</div>@if (data.professional.linkedin_url) { <a class="text-link" [href]="data.professional.linkedin_url" target="_blank" rel="noreferrer">LinkedIn profile<span aria-hidden="true"> ↗</span></a> }@if (!data.professional.job_title && !data.professional.company && !data.professional.industry && !data.professional.career_stage && !data.professional.linkedin_url) { <p class="empty-copy">Your professional details will appear here.</p> }</section>
         </div>
-        @if (data.community.directory_visible) {
-          <a class="profile-button" [routerLink]="['/community/directory', data.community.directory_id]">View my Connect profile <span aria-hidden="true"> →</span></a>
-        } @else {
-          <a class="profile-button" routerLink="/community/profile/edit">Edit visibility <span aria-hidden="true"> →</span></a>
-        }
-      </section>
-      <div class="profile-grid">
-        <section class="profile-card profile-about" aria-labelledby="about-title">
-          <p class="eyebrow">About you</p><h2 id="about-title">Your Community story</h2>
-          @if (data.community.bio) { <p>{{ data.community.bio }}</p> } @else { <p class="empty-copy">Your bio will appear here when you add one.</p> }
-          @if (data.person.location) { <p class="location">{{ data.person.location }}</p> }
-        </section>
-        <section class="profile-card" aria-labelledby="professional-title">
-          <p class="eyebrow">Professional</p><h2 id="professional-title">What you do</h2>
-          @if (data.professional.job_title) { <p class="primary-detail">{{ data.professional.job_title }}</p> }
-          @if (data.professional.company) { <p>{{ data.professional.company }}</p> }
-          @if (data.professional.industry) { <p>{{ data.professional.industry.label }}</p> }
-          @if (data.professional.career_stage) { <p>{{ careerStageLabel(data.professional.career_stage) }}</p> }
-          @if (data.professional.linkedin_url) { <a class="text-link" [href]="data.professional.linkedin_url" target="_blank" rel="noreferrer">LinkedIn profile<span aria-hidden="true"> ↗</span></a> }
-          @if (!data.professional.job_title && !data.professional.company && !data.professional.industry && !data.professional.career_stage && !data.professional.linkedin_url) { <p class="empty-copy">Your professional details will appear here.</p> }
-        </section>
-        <section class="profile-card" aria-labelledby="skills-title">
-          <p class="eyebrow">Skills</p><h2 id="skills-title">What you bring</h2>
-          @if (data.skills.length) { <ul class="tag-list">@for (skill of data.skills; track skill.id) { <li>{{ skill.name }}</li> }</ul> } @else { <p class="empty-copy">No skills have been added yet.</p> }
-        </section>
-        <section class="profile-card" aria-labelledby="interests-title">
-          <p class="eyebrow">Interests</p><h2 id="interests-title">What inspires you</h2>
-          @if (data.interests.length) { <ul class="tag-list">@for (interest of data.interests; track interest.id) { <li>{{ interest.name }}</li> }</ul> } @else { <p class="empty-copy">No interests have been added yet.</p> }
-        </section>
-        <section class="profile-card completion-card" aria-labelledby="completion-title">
-          <p class="eyebrow">Profile progress</p><h2 id="completion-title">Complete your profile</h2>
-          <ul class="completion-list">
-            @for (item of [{ label: 'Name', complete: data.completion.name }, { label: 'Professional details', complete: data.completion.professional_details }, { label: 'Bio', complete: data.completion.bio }, { label: 'Skills', complete: data.completion.skills }, { label: 'Interests', complete: data.completion.interests }]; track item.label) {
-              <li [class.complete]="item.complete"><span aria-hidden="true">{{ item.complete ? '✓' : '○' }}</span><span>{{ item.label }}</span><strong>{{ item.complete ? 'Complete' : 'To add' }}</strong></li>
-            }
-          </ul>
-        </section>
+
+        <aside class="profile-sidebar" aria-label="Profile settings and progress">
+          <section class="completion-card community-card" aria-labelledby="completion-title"><div class="completion-heading"><div><p class="eyebrow">Profile progress</p><h2 id="completion-title">Profile completeness</h2></div><span class="completion-count">{{ completedProfileCount(data) }}/5</span></div><div class="completion-track" role="progressbar" aria-label="Profile completion" [attr.aria-valuenow]="completedProfileCount(data)" aria-valuemin="0" aria-valuemax="5"><span [style.width.%]="profileCompletionPercent(data)"></span></div><ul class="completion-list">@for (item of [{ label: 'Name', complete: data.completion.name }, { label: 'Professional details', complete: data.completion.professional_details }, { label: 'Bio', complete: data.completion.bio }, { label: 'Skills', complete: data.completion.skills }, { label: 'Interests', complete: data.completion.interests }]; track item.label) { <li [class.complete]="item.complete"><span aria-hidden="true">{{ item.complete ? '✓' : '○' }}</span><span>{{ item.label }}</span><strong>{{ item.complete ? 'Complete' : 'To add' }}</strong></li> }</ul><a class="profile-button" routerLink="/community/profile/edit">Edit profile</a></section>
+          <section class="connect-status profile-card community-card" aria-labelledby="connect-status-title"><p class="eyebrow" id="connect-status-title">Connect profile</p>@if (data.community.directory_visible) { <div class="connect-visibility"><span class="visibility-indicator" aria-hidden="true"></span><strong>Visible to members</strong></div><h2>Discoverable in Connect</h2><p>Your profile is visible to Community members.</p><a class="profile-button" [routerLink]="['/community/directory', data.community.directory_id]">View Connect profile <span aria-hidden="true"> →</span></a> } @else { <div class="connect-visibility connect-visibility--hidden"><span class="visibility-indicator" aria-hidden="true"></span><strong>Hidden from members</strong></div><h2>Not discoverable in Connect</h2><p>Choose whether Community members can find you from Edit profile.</p><a class="profile-button" routerLink="/community/profile/edit">Edit visibility <span aria-hidden="true"> →</span></a> }</section>
+        </aside>
       </div>
     }
   </main>
