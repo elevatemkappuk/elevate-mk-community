@@ -10,13 +10,13 @@
 .select-trigger {
   display: flex;
   width: 100%;
-  min-height: 3.35rem;
+  min-height: var(--elevate-form-control-height);
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
   border: 1px solid var(--elevate-border);
-  border-radius: 0.25rem;
-  padding: 0.85rem 1.05rem;
+  border-radius: var(--elevate-form-radius);
+  padding: var(--elevate-form-control-padding);
   background: var(--elevate-surface);
   color: var(--elevate-ink);
   font: inherit;
@@ -65,7 +65,7 @@
   left: 0;
   overflow: hidden;
   border: 1px solid var(--elevate-border);
-  border-radius: 0.35rem;
+  border-radius: var(--elevate-form-radius);
   background: var(--elevate-surface);
   box-shadow: 0 16px 32px rgb(30 27 18 / 16%);
 }
@@ -83,9 +83,9 @@
 
 .select-search {
   width: 100%;
-  min-height: 2.7rem;
+  min-height: var(--elevate-form-control-height);
   border: 1px solid var(--elevate-border);
-  border-radius: 0.25rem;
+  border-radius: var(--elevate-form-radius);
   padding: 0.65rem 0.75rem;
   background: var(--elevate-surface);
   color: var(--elevate-ink);
