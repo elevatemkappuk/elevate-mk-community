@@ -2,7 +2,9 @@
   <app-community-header [authenticated]="true" [signingOut]="signingOut()" (signOut)="signOut()" />
   <main class="related-resource-main" aria-labelledby="resource-title">
     @if (loading()) { <p class="resource-state" role="status">Loading {{ kind() }} details…</p> }
-    @else if (error()) { <section class="resource-state" role="alert"><h1>This {{ kind() }} is unavailable.</h1><p>The resource may have been withdrawn or is not available to your account.</p><button type="button" (click)="retry()">Try again</button><a routerLink="/community/events">Back to Events</a></section> }
+    @else if (error() === 'server') { <section class="resource-state" role="alert"><h1>This {{ kind() }} is temporarily unavailable.</h1><p>The service could not load this resource. Please try again later.</p><button type="button" (click)="retry()">Try again</button><a routerLink="/community/events">Back to Events</a></section> }
+    @else if (error() === 'authorization') { <section class="resource-state" role="alert"><h1>This {{ kind() }} is not available.</h1><p>Your current account session cannot access this resource.</p><button type="button" (click)="retry()">Try again</button><a routerLink="/community/events">Back to Events</a></section> }
+    @else if (error() === 'unavailable') { <section class="resource-state" role="alert"><h1>This {{ kind() }} is unavailable.</h1><p>The resource may have been withdrawn or is not available.</p><button type="button" (click)="retry()">Try again</button><a routerLink="/community/events">Back to Events</a></section> }
     @else if (resource(); as data) {
       <a class="resource-back" routerLink="/community/events">← Back to Events</a>
       <header class="resource-header">

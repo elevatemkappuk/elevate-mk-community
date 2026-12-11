@@ -3,7 +3,7 @@
 Status: **Phase 2.7 Community content experience implemented in source; the
 connected API migration state and one read-only Event detail probe were
 verified on 11 December 2026. Automated tests and browser verification remain
-deferred to Phase 9 hardening.**
+deferred to Phase 2.12 hardening.**
 
 ## Purpose and scope
 
@@ -40,8 +40,8 @@ Consumed from the API by Community:
 - Backend publication, archive, invitation-only and membership filtering.
 - API-defined anonymous promotional previews, API-streamed media, opaque
   Speaker/Sponsor UUID routes, and authorization-aware calendar export. The
-  Community detail page does not yet have a dedicated promotional-preview
-  rendering state.
+  Community detail page treats an unexpected promotional-only response as a
+  safe contract error and never renders it as full authenticated content.
 
 Phase 2.6A Community security foundation is implemented/source-inspected:
 authentication invalidation prevents stale `/community/me/` responses from
@@ -179,17 +179,21 @@ not executed in this stage.
 
 ## Phase 2.7 acceptance gaps
 
-- Non-member members-only detail responses are intentionally reduced
-  promotional projections. Community has no dedicated promotional rendering
-  state for that polymorphic response, and this path needs an explicit
-  compatibility decision before full acceptance.
-- The API canonical URL is configured server-side and requires HTTPS, while the
-  Community fallback currently uses `window.location.origin`; canonical-origin
-  parity is not verified.
+- Community routes are authenticated and the full-detail client rejects a
+  promotional-only response rather than silently downgrading or exposing
+  restricted fields. Promotional rendering remains a Mobile/Public Website
+  concern.
+- The API now exposes its configured HTTPS `canonical_url`; Community accepts
+  only that URL and does not generate a host-based fallback. Deployment origin
+  parity remains runtime-unverified.
 - Related-resource component coverage, populated eligible Speaker/Sponsor
   projection checks, browser authorization, protected-media delivery, calendar
   download behavior, accessibility/UAT and automated regression execution are
   outstanding.
+
+Visual refinement and supplied mockup alignment remain Phase 2.11 work. Browser,
+authenticated runtime, storage/media, calendar and final regression verification
+remain Phase 2.12 hardening requirements.
 
 ## Roadmap and dependencies
 

@@ -94,7 +94,9 @@ are implemented in source. The connected API database now contains the
 Speaker and Sponsor public UUIDs required by Event detail and related-resource
 contracts; populated eligible Speaker/Sponsor projections still require
 representative published data for runtime verification. Browser verification
-remains outstanding. Native Mobile deep links remain outside scope. The current Event
+remains outstanding. Visual refinement and mockup alignment remain planned for
+Phase 2.11; final authenticated runtime and regression verification remain
+Phase 2.12 hardening requirements. Native Mobile deep links remain outside scope. The current Event
 list contract does not provide cover-media references, so list cards normally
 use a branded fallback and do not fetch detail data per card. Detail pages
 consume authorized media preview URLs when returned.
