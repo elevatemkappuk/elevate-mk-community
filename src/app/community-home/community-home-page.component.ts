@@ -84,6 +84,10 @@ export class CommunityHomePageComponent implements OnInit, OnDestroy {
     return Math.round((this.completedProfileCount(profile) / 5) * 100);
   }
 
+  heroImageUrl(): string | null {
+    return this.nextEvent()?.media?.find((media) => !!media.preview_url)?.preview_url ?? null;
+  }
+
   private loadProfile(): void {
     this.profileLoading.set(true);
     this.profileError.set(false);

@@ -20,6 +20,7 @@ describe('Community routes', () => {
   });
 
   it('exposes activation and guarded Community routes', async () => {
+    expect(routes.find((route) => route.path === 'home')?.redirectTo).toBe('community');
     expect(routes.find((route) => route.path === 'community/events')?.component).toBe(CommunityEventsPageComponent);
     expect(routes.find((route) => route.path === 'community/events')?.canActivate?.length).toBe(1);
     expect(routes.find((route) => route.path === 'community/events/:eventId')?.component).toBe(CommunityEventDetailPageComponent);

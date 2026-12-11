@@ -26,6 +26,7 @@ export const routes: Routes = [
   { path: 'activate/invalid', component: ActivatePageComponent },
   { path: 'activate/:invitationId/:token', component: ActivatePageComponent },
   { path: 'community/account/verify-email/:requestId/:token', component: CommunityEmailChangeVerifyPageComponent },
+  { path: 'home', pathMatch: 'full', redirectTo: 'community' },
   { path: 'community', loadComponent: () => import('./community-home/community-home-page.component').then((module) => module.CommunityHomePageComponent), canActivate: [communityAuthGuard] },
   { path: 'community/events', component: CommunityEventsPageComponent, canActivate: [communityAuthGuard] },
   { path: 'community/events/:eventId', component: CommunityEventDetailPageComponent, canActivate: [communityAuthGuard] },

@@ -41,6 +41,7 @@ describe('CommunityHomePageComponent', () => {
   let api: {
     getConnectionRequests: ReturnType<typeof vi.fn>;
     getCommunityPosts: ReturnType<typeof vi.fn>;
+    getEvents: ReturnType<typeof vi.fn>;
     acceptConnection: ReturnType<typeof vi.fn>;
     declineConnection: ReturnType<typeof vi.fn>;
   };
@@ -64,6 +65,7 @@ describe('CommunityHomePageComponent', () => {
     api = {
       getConnectionRequests: vi.fn(() => of({ count: 0, next: null, previous: null, results: [] })),
       getCommunityPosts: vi.fn(() => of({ count: 0, next: null, previous: null, results: [] })),
+      getEvents: vi.fn(() => of({ count: 0, next: null, previous: null, results: [] })),
       acceptConnection: vi.fn(() => of({ connection_id: 'connection-1', member })),
       declineConnection: vi.fn(() => of({ connection_id: 'connection-1', member })),
     };

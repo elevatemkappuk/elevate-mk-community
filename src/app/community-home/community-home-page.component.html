@@ -1,7 +1,8 @@
 <div class="community-home-shell">
   <app-community-header [authenticated]="true" [signingOut]="signingOut()" (signOut)="signOut()" />
   <main class="community-home-main" aria-labelledby="welcome-title">
-    <section class="home-identity" aria-labelledby="welcome-title">
+    <section class="home-hero" [class.has-image]="heroImageUrl()" aria-labelledby="welcome-title">
+      @if (heroImageUrl(); as heroImage) { <img class="home-hero-image" [src]="heroImage" alt="" /> }
       <div class="home-identity-main">
         <app-profile-avatar
           size="hero"
@@ -22,6 +23,13 @@
           }
         </div>
       </div>
+      @if (nextEventLoading()) {
+        <p class="home-profile-status" role="status">Loading the next Event…</p>
+      } @else if (nextEvent(); as event) {
+        <section class="home-next-event" aria-label="Next Event"><app-community-next-event-card [event]="event" /></section>
+      } @else if (nextEventError()) {
+        <p class="home-profile-error" role="alert">The next Event is temporarily unavailable. <button type="button" (click)="retryNextEvent()">Try again</button></p>
+      }
     </section>
 
     @if (profileError()) {
@@ -50,14 +58,6 @@
       } @else {
         <p class="home-profile-complete" style="order: 2" role="status"><span class="eyebrow">Profile status</span> Your profile is up to date.</p>
       }
-    }
-
-    @if (nextEventLoading()) {
-      <p class="home-profile-status" role="status">Loading the next Event…</p>
-    } @else if (nextEvent(); as event) {
-      <section class="home-next-event" aria-label="Next Event"><app-community-next-event-card [event]="event" /></section>
-    } @else if (nextEventError()) {
-      <p class="home-profile-error" role="alert">The next Event is temporarily unavailable. <button type="button" (click)="retryNextEvent()">Try again</button></p>
     }
 
     <section class="home-secondary-grid" style="order: 4" aria-label="Community progress and destinations">
