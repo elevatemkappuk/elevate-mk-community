@@ -33,6 +33,12 @@ Implemented by the API (Community UI does not yet consume it):
 - Eligible anonymous promotional previews, API-streamed media, opaque
   Speaker/Sponsor UUID routes, and authorization-aware calendar export.
 
+Phase 2.6A Community security foundation is implemented/source-inspected:
+authentication invalidation prevents stale `/community/me/` responses from
+restoring cleared identity, and the HTTP boundary validates exact origin and
+API-path descendants before attaching cookies or CSRF headers. Tests were
+added but not executed.
+
 Proposed/unimplemented:
 
 - Community consumer Event API integration and Event routes.
@@ -44,16 +50,17 @@ Implemented governance in the API but not yet consumed by Community:
 - Explicit members-only promotion approval, separate promotional summary and
   asset-specific promotional cover approval.
 - Positive Speaker consumer-visibility approval with backend capability checks.
-- Anonymous promotional preview responses remain unavailable until later
-  consumer projection work.
+- Anonymous promotional previews are an API contract only; Community does not
+  yet consume them.
 
-Phase 2.4 API content services are source-inspected and remain unconsumed by
+Phase 2.4 and 2.5 API services are source-inspected and remain unconsumed by
 Community. Event detail adds explicit content sections and read-only Series,
 Speaker and Sponsor routes. Related data is independently authorized; online
-information is fail-closed, media is metadata-only, and anonymous promotion
-remains disabled until Phase 2.5. Community UI integration is not implemented.
+information is fail-closed. Community Event UI integration is not implemented.
 
-Unverified: deployed origins, browser cookie/CSRF behavior, runtime authorization, protected media delivery and WCAG acceptance.
+Unverified: deployed origins, browser cookie/CSRF behavior, runtime
+authorization, protected media delivery, backend Phase 2.5 checks and WCAG
+acceptance.
 
 ## Application architecture and reusable infrastructure
 
@@ -114,9 +121,14 @@ Community web uses the existing Django Community session and CSRF flow. Mobile J
 
 Invalid or revoked credentials must return an authentication failure and must not silently become anonymous in the same request. Mixed session/bearer credential behavior requires an explicit conflict policy before implementation.
 
-SEC-001 is a source-confirmed Medium issue: a delayed `/community/me/` response may repopulate `currentUser` after logout or state clearing. Before protected Event state is added, introduce a request-generation/cancellation boundary and regression coverage.
+SEC-001 is source-remediated by the authentication epoch boundary. Tests cover
+delayed success, delayed failure and logout invalidation; runtime/browser
+verification remains outstanding.
 
-SEC-002 is a conditional Low–Medium hardening concern: `community-http.interceptors.ts` uses lexical `startsWith(apiBaseUrl)` matching. Align it with exact origin and API-path-boundary validation before broadening API use. No remote exploit is confirmed.
+SEC-002 is source-remediated by normalized origin comparison and API path
+boundary validation. Tests cover valid descendants, similar prefixes,
+unrelated origins, scheme/port mismatch and protocol-relative URLs; runtime
+browser verification remains outstanding.
 
 ## Discovery and Next Event
 

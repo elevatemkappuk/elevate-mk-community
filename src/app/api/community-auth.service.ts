@@ -4,7 +4,7 @@ import { Observable, of, throwError } from 'rxjs';
 import { catchError, map, shareReplay, switchMap, tap } from 'rxjs/operators';
 
 import { API_CONFIG } from '../core/http/api-config';
-import { setCommunityCsrfToken } from '../core/http/community-http.interceptors';
+import { clearCommunityCsrfToken, setCommunityCsrfToken } from '../core/http/community-http.interceptors';
 
 export interface CommunityUser { id: number; first_name: string; last_name: string; }
 export interface CommunityApiError { status: number; body: unknown; }
@@ -21,6 +21,7 @@ export class CommunityAuthService {
   private readonly apiConfig = inject(API_CONFIG);
   private csrfBootstrap$: Observable<void> | null = null;
   private currentUserRequest$: Observable<CommunityUser | null> | null = null;
+  private authenticationEpoch = 0;
 
   readonly currentUser = signal<CommunityUser | null>(null);
   readonly sessionLoaded = signal(false);
@@ -44,13 +45,27 @@ export class CommunityAuthService {
 
   loadCurrentUser(): Observable<CommunityUser | null> {
     if (!this.currentUserRequest$) {
+      const requestEpoch = this.authenticationEpoch;
       this.currentUserRequest$ = this.http.get<CommunityUser>(`${this.apiConfig.apiBaseUrl}/community/me/`).pipe(
-        tap((user) => { this.currentUser.set(user); this.sessionLoaded.set(true); }),
+        map((user) => {
+          if (requestEpoch !== this.authenticationEpoch) {
+            return null;
+          }
+          this.currentUser.set(user);
+          this.sessionLoaded.set(true);
+          return user;
+        }),
         catchError((error: unknown) => {
           if (error instanceof HttpErrorResponse && error.status === 401) {
-            this.currentUser.set(null); this.sessionLoaded.set(true); return of(null);
+            if (requestEpoch === this.authenticationEpoch) {
+              this.currentUser.set(null);
+              this.sessionLoaded.set(true);
+            }
+            return of(null);
           }
-          this.currentUserRequest$ = null;
+          if (requestEpoch === this.authenticationEpoch) {
+            this.currentUserRequest$ = null;
+          }
           return throwError(() => this.toApiError(error));
         }),
         shareReplay({ bufferSize: 1, refCount: false }),
@@ -60,12 +75,14 @@ export class CommunityAuthService {
   }
 
   setCurrentUser(user: CommunityUser): void {
+    this.authenticationEpoch += 1;
     this.currentUser.set(user);
     this.sessionLoaded.set(true);
     this.currentUserRequest$ = of(user);
   }
 
   login(email: string, password: string): Observable<CommunityUser> {
+    const loginEpoch = ++this.authenticationEpoch;
     return this.bootstrapCsrf().pipe(
       switchMap(() => this.http.post<CommunityUser>(
         `${this.apiConfig.apiBaseUrl}/community/login/`,
@@ -73,7 +90,13 @@ export class CommunityAuthService {
         { withCredentials: true },
       )),
       switchMap((user) => this.refreshCsrf().pipe(map(() => user))),
-      tap((user) => this.setCurrentUser(user)),
+      tap((user) => {
+        if (loginEpoch === this.authenticationEpoch) {
+          this.currentUser.set(user);
+          this.sessionLoaded.set(true);
+          this.currentUserRequest$ = of(user);
+        }
+      }),
       catchError((error: unknown) => throwError(() => this.toApiError(error))),
     );
   }
@@ -86,13 +109,20 @@ export class CommunityAuthService {
   }
 
   activate(invitationId: string, token: string, password: string, confirmPassword: string): Observable<CommunityActivationResponse> {
+    const activationEpoch = ++this.authenticationEpoch;
     return this.bootstrapCsrf().pipe(
       switchMap(() => this.http.post<CommunityActivationResponse>(
         `${this.apiConfig.apiBaseUrl}/community/activate/${encodeURIComponent(invitationId)}/${encodeURIComponent(token)}/`,
         { password, confirm_password: confirmPassword }, { withCredentials: true },
       )),
       switchMap((user) => this.refreshCsrf().pipe(map(() => user))),
-      tap((user) => this.setCurrentUser(user)),
+      tap((user) => {
+        if (activationEpoch === this.authenticationEpoch) {
+          this.currentUser.set(user);
+          this.sessionLoaded.set(true);
+          this.currentUserRequest$ = of(user);
+        }
+      }),
       catchError((error: unknown) => throwError(() => this.toApiError(error))),
     );
   }
@@ -130,15 +160,19 @@ export class CommunityAuthService {
   }
 
   clearCurrentUser(): void {
+    this.authenticationEpoch += 1;
+    this.csrfBootstrap$ = null;
+    clearCommunityCsrfToken();
     this.currentUser.set(null);
     this.sessionLoaded.set(true);
     this.currentUserRequest$ = of(null);
   }
 
   logout(): Observable<void> {
+    this.clearCurrentUser();
     return this.bootstrapCsrf().pipe(
       switchMap(() => this.http.post<void>(`${this.apiConfig.apiBaseUrl}/auth/logout/`, {}, { withCredentials: true })),
-      tap(() => { this.currentUser.set(null); this.sessionLoaded.set(true); this.currentUserRequest$ = of(null); }),
+      tap(() => this.clearCurrentUser()),
       catchError((error: unknown) => {
         // The API invalidates the session before reporting an audit-store failure.
         // Clear local identity too, so a failed response cannot retain a stale session.
