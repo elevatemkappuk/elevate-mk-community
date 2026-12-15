@@ -43,6 +43,8 @@ describe('CommunityTicketPageComponent', () => {
     expect(api.getEventTicketQr).toHaveBeenCalledWith('event-1');
     expect(fixture.nativeElement.textContent).toContain('Community Event');
     expect(fixture.nativeElement.querySelector('img[alt*="Secure QR"]')).not.toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('Valid');
+    expect(fixture.nativeElement.querySelector('.ticket-actions .community-primary-action')).not.toBeNull();
   });
 
   it('downloads a PDF and revokes the temporary object URL', () => {

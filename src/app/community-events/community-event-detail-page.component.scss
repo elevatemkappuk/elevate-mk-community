@@ -47,11 +47,17 @@
 .event-participation h2 { margin: .35rem 0 0; font-size: clamp(1.6rem, 3vw, 2.5rem); letter-spacing: -.05em; }
 .event-participation-availability, .event-status-badge { display: inline-flex; width: fit-content; border-radius: 999px; padding: .35rem .65rem; background: var(--elevate-gold); color: var(--elevate-black); font-size: .72rem; font-weight: 900; }
 .event-participation-message, .event-participation-details p, .event-join-row p { margin: 0; color: var(--elevate-muted); line-height: 1.5; }
-.event-participation-details { display: grid; gap: .8rem; }
-.event-participation-details p:first-child { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; color: var(--elevate-black); font-size: 1.05rem; }
+.event-participation-details { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; }
+.event-participation-status { display: contents; }
 .event-reconfirmation { font-weight: 700; }
 .event-join-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .event-join-row button, .event-ticket-link { border: 1px solid var(--elevate-black); border-radius: 999px; padding: .7rem 1rem; background: var(--elevate-black); color: var(--elevate-page); font: inherit; font-weight: 800; cursor: pointer; text-decoration: none; }
+.event-participation-action, .event-ticket-link { min-height: 2.75rem; }
+.event-participation-action--destructive { border-color: #8f2f25; color: #8f2f25; }
+.event-participation-action--destructive:hover:not(:disabled) { border-color: #70251d; background: #fff1ef; color: #70251d; }
+.event-detail-main .event-ticket-link { color: var(--elevate-ink); }
+.event-detail-main .event-ticket-link:hover { color: var(--elevate-surface); }
+.event-participation-action:disabled { cursor: not-allowed; opacity: .5; }
 .event-join-row button:disabled { cursor: wait; opacity: .6; }
 .event-participation-error { padding: .75rem 1rem; border-left: .25rem solid #b3473c; background: #fff1ef; color: #70251d; }
 .event-participation-error p, .event-participation-success { margin: 0; font-weight: 700; line-height: 1.5; }

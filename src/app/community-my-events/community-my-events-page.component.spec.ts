@@ -49,7 +49,8 @@ describe('CommunityMyEventsPageComponent', () => {
     expect(api.getMyEvents).toHaveBeenCalledWith('upcoming', 1, 20);
     expect(fixture.nativeElement.textContent).toContain('Community Event');
     expect(fixture.nativeElement.textContent).toContain('Registered by Elevate MK');
-    expect(fixture.nativeElement.textContent).toContain('Ticket: Issued');
+    expect(fixture.nativeElement.textContent).toContain('Ticket: Valid');
+    expect(fixture.nativeElement.querySelector('.my-event-ticket-link')?.classList.contains('community-secondary-action')).toBe(true);
   });
 
   it('switches category through the route instead of filtering locally', () => {

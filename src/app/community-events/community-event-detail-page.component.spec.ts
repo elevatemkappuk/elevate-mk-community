@@ -115,7 +115,9 @@ describe('CommunityEventDetailPageComponent', () => {
     expect(api.joinEvent).toHaveBeenCalledTimes(1);
     expect(component.participation()?.participation_state).toBe('CONFIRMED');
     expect(fixture.nativeElement.textContent).toContain('Going');
-    expect(fixture.nativeElement.textContent).toContain('Ticket: Issued');
+    expect(fixture.nativeElement.textContent).toContain('Ticket: Valid');
+    expect((fixture.nativeElement.textContent.match(/Going/g) ?? []).length).toBe(1);
+    expect(fixture.nativeElement.querySelector('.event-ticket-link')?.classList.contains('community-secondary-action')).toBe(true);
     expect(fixture.nativeElement.textContent).toContain('handled separately');
   });
 
@@ -164,6 +166,12 @@ describe('CommunityEventDetailPageComponent', () => {
     component.dismissCancel();
     component.reconfirmParticipation();
     expect(api.reconfirmEventParticipation).toHaveBeenCalledWith('event-1', 9);
+  });
+
+  it('uses the shared action styling for cancellation controls', () => {
+    const projection = { ...noParticipation, participation_state: 'CONFIRMED', participation: { status: 'REGISTERED', registration_lifecycle: 'CONFIRMED', registration_method: 'NATIVE', reconfirmation_required: false, reconfirmation_deadline: null, reconfirmation_version: null, ticket: { reference: 'ticket-1', status: 'ISSUED', effective_valid: true } }, actions: { ...noParticipation.actions, can_join: false, can_cancel: true } };
+    const { fixture } = setup(of(detail), throwError(() => ({ status: 500, body: null })), of(projection));
+    expect(fixture.nativeElement.querySelector('button.event-participation-action--destructive')?.classList.contains('community-secondary-action')).toBe(true);
   });
 
   it('does not invent a canonical URL when the backend omits one', async () => {

@@ -37,12 +37,12 @@
         @else if (participation(); as state) {
           @if (state.participation; as record) {
             <div class="event-participation-details">
-              <p><strong>{{ participationLabel(state.participation_state) }}</strong>@if (record.ticket; as ticket) { <span class="event-status-badge">Ticket: {{ ticketLabel(ticket.status) }}</span> }</p>
+              <p class="event-participation-status">@if (record.ticket; as ticket) { <span class="event-status-badge">Ticket: {{ ticketLabel(ticket.status, ticket.effective_valid) }}</span> }</p>
               @if (record.reconfirmation_required) { <p class="event-reconfirmation" role="status">Please reconfirm by {{ reconfirmationDeadline() }}.</p> }
-              @if (state.actions.can_reconfirm) { <button type="button" (click)="reconfirmParticipation()" [disabled]="participationSubmitting()">{{ participationSubmitting() ? 'Reconfirming…' : 'Reconfirm' }}</button> }
-              @if (state.actions.can_cancel) { <button type="button" (click)="cancelPrompt()" [disabled]="participationSubmitting()">Cancel Registration</button> }
-              @if (state.actions.can_rejoin) { <button type="button" (click)="rejoinParticipation()" [disabled]="participationSubmitting()">{{ participationSubmitting() ? 'Rejoining…' : 'Rejoin' }}</button> }
-              @if (state.actions.can_view_ticket) { <a class="event-ticket-link" [routerLink]="['/community/events', event()?.public_id, 'ticket']">View Ticket</a> }
+              @if (state.actions.can_reconfirm) { <button class="event-participation-action community-secondary-action" type="button" (click)="reconfirmParticipation()" [disabled]="participationSubmitting()">{{ participationSubmitting() ? 'Reconfirming…' : 'Reconfirm' }}</button> }
+              @if (state.actions.can_cancel) { <button class="event-participation-action event-participation-action--destructive community-secondary-action" type="button" (click)="cancelPrompt()" [disabled]="participationSubmitting()">Cancel Registration</button> }
+              @if (state.actions.can_rejoin) { <button class="event-participation-action community-secondary-action" type="button" (click)="rejoinParticipation()" [disabled]="participationSubmitting()">{{ participationSubmitting() ? 'Rejoining…' : 'Rejoin' }}</button> }
+              @if (state.actions.can_view_ticket) { <a class="event-ticket-link community-secondary-action" [routerLink]="['/community/events', event()?.public_id, 'ticket']">View Ticket</a> }
             </div>
           } @else if (state.actions.can_join) {
             <div class="event-join-row"><p>Reserve your place in one click.</p><button type="button" (click)="joinEvent()" [disabled]="participationSubmitting()">{{ participationSubmitting() ? 'Registeringâ€¦' : 'Join Event' }}</button></div>
