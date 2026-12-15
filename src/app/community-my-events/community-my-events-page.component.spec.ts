@@ -1,0 +1,79 @@
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
+import { Subject, of, throwError } from 'rxjs';
+
+import { CommunityApiService, CommunityMyEventsPage } from '../api/community-api.service';
+import { CommunityAuthService } from '../api/community-auth.service';
+import { CommunityMyEventsPageComponent } from './community-my-events-page.component';
+
+const page: CommunityMyEventsPage = {
+  count: 1,
+  page: 1,
+  page_size: 20,
+  results: [{
+    category: 'upcoming',
+    event: { public_id: 'event-1', name: 'Community Event', start_at: '2026-12-20T10:00:00Z', end_at: null, timezone: 'Europe/London', format: 'IN_PERSON', location: 'Milton Keynes', status: 'SCHEDULED', lifecycle: 'upcoming' },
+    participation_state: 'CONFIRMED',
+    participation: { status: 'REGISTERED', registration_lifecycle: 'CONFIRMED', registration_method: 'STAFF', reconfirmation_required: false, reconfirmation_deadline: null, ticket: { reference: 'ticket-1', status: 'ISSUED', effective_valid: true } },
+    registration: { availability: 'DISABLED' },
+    actions: { can_join: false, can_cancel: true, can_rejoin: false, can_reconfirm: false, can_view_ticket: true, can_download_ticket: true, can_resend: true },
+  }],
+};
+
+describe('CommunityMyEventsPageComponent', () => {
+  function setup(response = of(page)) {
+    const query$ = new Subject<ReturnType<typeof convertToParamMap>>();
+    const epoch$ = new Subject<number>();
+    const api = { getMyEvents: vi.fn(() => response) };
+    const auth = { authenticationEpoch$: epoch$.asObservable(), getAuthenticationEpoch: vi.fn(() => 0), clearCurrentUser: vi.fn(), logout: vi.fn(() => of(void 0)) };
+    const router = { navigate: vi.fn(() => Promise.resolve(true)), navigateByUrl: vi.fn(() => Promise.resolve(true)) };
+    TestBed.configureTestingModule({
+      imports: [CommunityMyEventsPageComponent],
+      providers: [
+        { provide: CommunityApiService, useValue: api },
+        { provide: CommunityAuthService, useValue: auth },
+        { provide: Router, useValue: router },
+        { provide: ActivatedRoute, useValue: { queryParamMap: query$.asObservable(), snapshot: { queryParamMap: convertToParamMap({}) } } },
+      ],
+    });
+    const fixture = TestBed.createComponent(CommunityMyEventsPageComponent);
+    fixture.detectChanges();
+    query$.next(convertToParamMap({}));
+    fixture.detectChanges();
+    return { fixture, component: fixture.componentInstance, api, auth, router, query$, epoch$ };
+  }
+
+  it('defaults to Upcoming and requests the server category with pagination', () => {
+    const { component, api, fixture } = setup();
+    expect(component.category()).toBe('upcoming');
+    expect(api.getMyEvents).toHaveBeenCalledWith('upcoming', 1, 20);
+    expect(fixture.nativeElement.textContent).toContain('Community Event');
+    expect(fixture.nativeElement.textContent).toContain('Registered by Elevate MK');
+    expect(fixture.nativeElement.textContent).toContain('Ticket: Issued');
+  });
+
+  it('switches category through the route instead of filtering locally', () => {
+    const { component, router } = setup();
+    component.selectCategory('cancelled');
+    expect(router.navigate).toHaveBeenCalledWith([], { relativeTo: expect.anything(), queryParams: { category: 'cancelled', page: null }, queryParamsHandling: 'merge' });
+  });
+
+  it('renders empty and error states without retaining protected rows', () => {
+    const empty: CommunityMyEventsPage = { ...page, count: 0, results: [] };
+    const { fixture } = setup(of(empty));
+    expect(fixture.nativeElement.textContent).toContain('No upcoming Events');
+    const errorSetup = setup(throwError(() => ({ status: 500, body: null })));
+    expect(errorSetup.fixture.nativeElement.textContent).toContain('temporarily unavailable');
+    expect(errorSetup.component.events()).toEqual([]);
+  });
+
+  it('clears rows when the authentication epoch changes and ignores late responses', () => {
+    const response$ = new Subject<CommunityMyEventsPage>();
+    const { component, fixture, epoch$ } = setup(response$);
+    epoch$.next(1);
+    response$.next(page);
+    fixture.detectChanges();
+    expect(component.events()).toEqual([]);
+    expect(fixture.nativeElement.textContent).not.toContain('Community Event');
+  });
+});

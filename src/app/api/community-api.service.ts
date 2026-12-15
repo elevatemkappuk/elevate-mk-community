@@ -244,6 +244,43 @@ export interface CommunityEventPage {
   results: CommunityEvent[];
 }
 
+export type CommunityRegistrationAvailability = 'AVAILABLE' | 'DISABLED' | 'NOT_CONFIGURED' | 'EVENT_UNAVAILABLE' | 'PAUSED' | 'NOT_OPEN' | 'CLOSED' | 'FULL';
+export interface CommunityParticipationTicket { reference: string; status: string; effective_valid: boolean; }
+export interface CommunityParticipationRecord {
+  status: string;
+  registration_lifecycle: string;
+  registration_method: string;
+  reconfirmation_required: boolean;
+  reconfirmation_deadline: string | null;
+  ticket: CommunityParticipationTicket | null;
+}
+export interface CommunityParticipationActions {
+  can_join: boolean;
+  can_cancel: boolean;
+  can_rejoin: boolean;
+  can_reconfirm: boolean;
+  can_view_ticket: boolean;
+  can_download_ticket: boolean;
+  can_resend: boolean;
+}
+export interface CommunityEventParticipation {
+  event: Pick<CommunityEvent, 'public_id' | 'name' | 'start_at' | 'end_at' | 'timezone' | 'format' | 'location' | 'status' | 'lifecycle'>;
+  participation_state: string;
+  participation: CommunityParticipationRecord | null;
+  registration: { availability: CommunityRegistrationAvailability };
+  actions: CommunityParticipationActions;
+}
+export type CommunityMyEventsCategory = 'upcoming' | 'past' | 'cancelled';
+export interface CommunityMyEventItem extends CommunityEventParticipation {
+  category: CommunityMyEventsCategory;
+}
+export interface CommunityMyEventsPage {
+  count: number;
+  page: number;
+  page_size: number;
+  results: CommunityMyEventItem[];
+}
+
 export interface CommunityEventQuery {
   q?: string;
   from_date?: string;
@@ -285,6 +322,18 @@ export class CommunityApiService {
   }
 
   getEvent(publicId: string): Observable<CommunityEventDetail> { return this.http.get<CommunityEventDetail>(`${this.apiConfig.apiBaseUrl}/community/events/${encodeURIComponent(publicId)}/`, { withCredentials: true }); }
+  getEventParticipation(publicId: string): Observable<CommunityEventParticipation> {
+    return this.http.get<CommunityEventParticipation>(`${this.apiConfig.apiBaseUrl}/community/events/${encodeURIComponent(publicId)}/participation/`, { withCredentials: true });
+  }
+  joinEvent(publicId: string): Observable<CommunityEventParticipation> {
+    return this.auth.bootstrapCsrf().pipe(
+      switchMap(() => this.http.post<CommunityEventParticipation>(`${this.apiConfig.apiBaseUrl}/community/events/${encodeURIComponent(publicId)}/participation/`, {}, { withCredentials: true })),
+    );
+  }
+  getMyEvents(category: CommunityMyEventsCategory = 'upcoming', page = 1, pageSize = 20): Observable<CommunityMyEventsPage> {
+    const params = new HttpParams().set('category', category).set('page', page).set('page_size', pageSize);
+    return this.http.get<CommunityMyEventsPage>(`${this.apiConfig.apiBaseUrl}/community/my-events/`, { params, withCredentials: true });
+  }
   getEventSeries(publicId: string): Observable<CommunityEventSeries> { return this.http.get<CommunityEventSeries>(`${this.apiConfig.apiBaseUrl}/community/event-series/${encodeURIComponent(publicId)}/`, { withCredentials: true }); }
   getSpeaker(publicId: string): Observable<CommunitySpeakerProfile> { return this.http.get<CommunitySpeakerProfile>(`${this.apiConfig.apiBaseUrl}/community/speakers/${encodeURIComponent(publicId)}/`, { withCredentials: true }); }
   getSponsor(publicId: string): Observable<CommunitySponsorProfile> { return this.http.get<CommunitySponsorProfile>(`${this.apiConfig.apiBaseUrl}/community/sponsors/${encodeURIComponent(publicId)}/`, { withCredentials: true }); }

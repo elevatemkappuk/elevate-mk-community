@@ -1,11 +1,14 @@
 # Community Events Phase 3F Contract
 
-Status: **Approved requirements / proposed API contract / not implemented.**
+Status: **Approved requirements / Community Phase 3F.13 UI implemented in source; runtime acceptance unverified.**
 The API repository's [Phase 3F architecture document](../../elevate-mk-api/docs/EVENTS_PHASE_3F.md)
 is authoritative for domain, authorization, lifecycle, ticket, notification
 and transaction behavior.
 
-Phase 3F adds no implementation in this repository yet. The future Community
+Phase 3F.13 implements Event-detail participation reads and one-click Join and
+Phase 3F.14 implements the authenticated My Events workspace in this
+repository. Ticket detail, QR, PDF and resend mutations remain deferred in the
+Community UI. The future Community
 surface is limited to authenticated web-session participation and current free
 ticket access. Mobile participation, check-in, transfers, guest tickets,
 payments, waiting lists and external-registration conversion are excluded.
@@ -17,7 +20,17 @@ staff-session-only.
 
 ## Planned member experience
 
-- Event detail exposes Join only when the API returns `can_join`.
+- Event detail retrieves participation using the Event `public_id` UUID and
+  exposes Join only when the API returns `actions.can_join`.
+- Join is a one-click Community-session mutation. Duplicate submissions are
+  prevented and Going appears only after the authoritative POST response.
+- Existing participation, ticket status and reconfirmation deadlines remain
+  visible when native registration is disabled. External-registration Events
+  remain informational.
+- My Events uses server-side `upcoming`, `past` and `cancelled` categories and
+  pagination. It renders only the backend projection, including Staff-created
+  native registrations, ticket state and permitted actions; it does not
+  reproduce eligibility or lifecycle rules in the frontend.
 - My Events contains Upcoming, Past and Cancelled native participation.
 - Staff-created native registrations appear in the same workspace.
 - Pending reconfirmation offers Reconfirm and permitted Cancel.
@@ -32,15 +45,15 @@ late-response protections must invalidate protected state when access is lost.
 ## Proposed API shape
 
 ```text
-GET/POST /api/v1/community/events/{event_id}/participation/
-POST     /api/v1/community/events/{event_id}/participation/cancel/
-POST     /api/v1/community/events/{event_id}/participation/rejoin/
-POST     /api/v1/community/events/{event_id}/participation/reconfirm/
+GET/POST /api/v1/community/events/{public_id}/participation/
+POST     /api/v1/community/events/{public_id}/participation/cancel/
+POST     /api/v1/community/events/{public_id}/participation/rejoin/
+POST     /api/v1/community/events/{public_id}/participation/reconfirm/
 GET      /api/v1/community/my-events/
-GET      /api/v1/community/events/{event_id}/ticket/
-GET      /api/v1/community/events/{event_id}/ticket/qr/
-GET      /api/v1/community/events/{event_id}/ticket/download/
-POST     /api/v1/community/events/{event_id}/ticket/resend/
+GET      /api/v1/community/events/{public_id}/ticket/
+GET      /api/v1/community/events/{public_id}/ticket/qr/
+GET      /api/v1/community/events/{public_id}/ticket/download/
+POST     /api/v1/community/events/{public_id}/ticket/resend/
 ```
 
 Responses provide explicit no-participation, `can_join`, Event lifecycle, safe

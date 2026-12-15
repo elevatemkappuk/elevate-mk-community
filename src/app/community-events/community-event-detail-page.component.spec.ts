@@ -25,10 +25,14 @@ describe('classifyCommunityEventDetailError', () => {
 });
 
 describe('CommunityEventDetailPageComponent', () => {
-  function setup(response$: Observable<unknown> = of(detail), calendarResponse: Observable<Blob> = throwError(() => ({ status: 500, body: null }))) {
+  const noParticipation = { event: { public_id: 'event-1', name: 'Event', start_at: detail.start_at, end_at: detail.end_at, timezone: detail.timezone, format: detail.format, location: 'Milton Keynes', status: 'SCHEDULED', lifecycle: 'upcoming' }, participation_state: 'NONE', participation: null, registration: { availability: 'AVAILABLE' }, actions: { can_join: true, can_cancel: false, can_rejoin: false, can_reconfirm: false, can_view_ticket: false, can_download_ticket: false, can_resend: false } };
+
+  function setup(response$: Observable<unknown> = of(detail), calendarResponse: Observable<Blob> = throwError(() => ({ status: 500, body: null })), participationResponse$: Observable<unknown> = of(noParticipation)) {
     const epoch$ = new Subject<number>();
     const api = {
       getEvent: vi.fn(() => response$),
+      getEventParticipation: vi.fn(() => participationResponse$),
+      joinEvent: vi.fn(() => of({ ...noParticipation, participation_state: 'CONFIRMED', actions: { ...noParticipation.actions, can_join: false, can_view_ticket: true }, participation: { status: 'REGISTERED', registration_lifecycle: 'CONFIRMED', registration_method: 'NATIVE', reconfirmation_required: false, reconfirmation_deadline: null, ticket: { reference: 'ticket-1', status: 'ISSUED', effective_valid: true } } })),
       downloadEventCalendar: vi.fn(() => calendarResponse),
     };
     const auth = {
@@ -90,6 +94,62 @@ describe('CommunityEventDetailPageComponent', () => {
     createObjectUrl.mockRestore();
     revokeObjectUrl.mockRestore();
     click.mockRestore();
+  });
+
+  it('loads participation with the Event public UUID and shows Join only when authorized', () => {
+    const { component, fixture, api } = setup();
+    expect(api.getEventParticipation).toHaveBeenCalledWith('event-1');
+    expect(fixture.nativeElement.querySelector('button:not([disabled])')?.textContent).toContain('Join Event');
+    expect(fixture.nativeElement.textContent).not.toContain('capacity');
+    expect(component.participation()?.actions.can_join).toBe(true);
+  });
+
+  it('submits Join once and only shows Going after the authoritative response', () => {
+    const { component, fixture, api } = setup();
+    component.joinEvent();
+    component.joinEvent();
+    fixture.detectChanges();
+    expect(api.joinEvent).toHaveBeenCalledTimes(1);
+    expect(component.participation()?.participation_state).toBe('CONFIRMED');
+    expect(fixture.nativeElement.textContent).toContain('Going');
+    expect(fixture.nativeElement.textContent).toContain('Ticket: Issued');
+    expect(fixture.nativeElement.textContent).toContain('handled separately');
+  });
+
+  it('shows a manual-refresh message for an already registered conflict', () => {
+    const conflict = throwError(() => ({ status: 409, body: { code: 'already_registered' } }));
+    const { component, fixture } = setup(of(detail), throwError(() => ({ status: 500, body: null })), of(noParticipation));
+    const api = TestBed.inject(CommunityApiService) as unknown as { joinEvent: ReturnType<typeof vi.fn> };
+    api.joinEvent.mockReturnValue(conflict);
+    component.joinEvent();
+    fixture.detectChanges();
+    expect(component.participationError()).toBe('already_registered');
+    expect(fixture.nativeElement.textContent).toContain('Refresh the page');
+  });
+
+  it('renders confirmed ticket and reconfirmation state without exposing credentials', () => {
+    const projection = { ...noParticipation, participation_state: 'PENDING_RECONFIRMATION', participation: { status: 'REGISTERED', registration_lifecycle: 'PENDING_RECONFIRMATION', registration_method: 'STAFF', reconfirmation_required: true, reconfirmation_deadline: '2026-12-13T12:00:00Z', ticket: { reference: 'ticket-1', status: 'ISSUED', effective_valid: false } }, actions: { ...noParticipation.actions, can_join: false } };
+    const { fixture } = setup(of(detail), throwError(() => ({ status: 500, body: null })), of(projection));
+    expect(fixture.nativeElement.textContent).toContain('Reconfirmation required');
+    expect(fixture.nativeElement.textContent).toContain('Please reconfirm by');
+    expect(fixture.nativeElement.textContent).not.toContain('credential');
+  });
+
+  it('does not let a late participation response repopulate protected state after auth changes', () => {
+    const participation$ = new Subject<unknown>();
+    const { component, fixture, epoch$ } = setup(of(detail), throwError(() => ({ status: 500, body: null })), participation$);
+    epoch$.next(1);
+    participation$.next(noParticipation);
+    fixture.detectChanges();
+    expect(component.participation()).toBeNull();
+    expect(fixture.nativeElement.querySelector('.event-participation')).toBeNull();
+  });
+
+  it('hides Join when the backend reports native registration disabled', () => {
+    const disabled = { ...noParticipation, registration: { availability: 'DISABLED' }, actions: { ...noParticipation.actions, can_join: false } };
+    const { fixture } = setup(of(detail), throwError(() => ({ status: 500, body: null })), of(disabled));
+    expect(fixture.nativeElement.textContent).toContain('Registration unavailable');
+    expect(fixture.nativeElement.textContent).not.toContain('Join Event');
   });
 
   it('does not invent a canonical URL when the backend omits one', async () => {

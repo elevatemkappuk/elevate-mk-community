@@ -29,5 +29,26 @@
         </aside>
       </div>
     }
+      @if (event()) {
+      <section class="event-participation" aria-labelledby="participation-title">
+        <div class="event-participation-heading"><div><p class="eyebrow">Your participation</p><h2 id="participation-title">{{ participationLoading() ? 'Checking registration' : (participation() ? participationLabel(participation()!.participation_state) : 'Registration') }}</h2></div>@if (participation(); as state) { <span class="event-participation-availability">{{ availabilityLabel(state.registration.availability) }}</span> }</div>
+        @if (participationLoading()) { <p class="event-participation-message" role="status">Checking your registration statusâ€¦</p> }
+        @else if (participationError()) { <div class="event-participation-error" role="alert"><p>{{ joinErrorMessage() }}</p></div> }
+        @else if (participation(); as state) {
+          @if (state.participation; as record) {
+            <div class="event-participation-details">
+              <p><strong>{{ participationLabel(state.participation_state) }}</strong>@if (record.ticket; as ticket) { <span class="event-status-badge">Ticket: {{ ticketLabel(ticket.status) }}</span> }</p>
+              @if (record.reconfirmation_required) { <p class="event-reconfirmation" role="status">Please reconfirm by {{ reconfirmationDeadline() }}.</p> }
+              @if (state.actions.can_view_ticket) { <button class="event-ticket-placeholder" type="button" disabled aria-disabled="true" title="Ticket viewing will be available in Phase 3F.15">View Ticket <span>(available soon)</span></button> }
+            </div>
+          } @else if (state.actions.can_join) {
+            <div class="event-join-row"><p>Reserve your place in one click.</p><button type="button" (click)="joinEvent()" [disabled]="participationSubmitting()">{{ participationSubmitting() ? 'Registeringâ€¦' : 'Join Event' }}</button></div>
+          } @else {
+            <p class="event-participation-message">{{ availabilityLabel(state.registration.availability) }}. This Event is informational only until registration is available.</p>
+          }
+          @if (participationMessage()) { <p class="event-participation-success" role="status">{{ participationMessage() }}</p> }
+        }
+      </section>
+      }
   </main>
 </div>

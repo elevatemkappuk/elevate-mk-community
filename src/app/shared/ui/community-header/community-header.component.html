@@ -6,6 +6,7 @@
     <nav class="authenticated-nav" aria-label="Community navigation">
       <a routerLink="/community" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" [attr.aria-current]="(communityLink.isActive ? 'page' : null)" #communityLink="routerLinkActive">Community</a>
       <a routerLink="/community/events" routerLinkActive="active" [attr.aria-current]="(eventsLink.isActive ? 'page' : null)" #eventsLink="routerLinkActive">Events</a>
+      <a routerLink="/community/my-events" routerLinkActive="active" [attr.aria-current]="(myEventsLink.isActive ? 'page' : null)" #myEventsLink="routerLinkActive">My Events</a>
       <a routerLink="/community/directory" routerLinkActive="active">Connect</a>
       <div class="profile-menu" [class.is-open]="profileMenuOpen()">
         <button class="profile-menu-trigger" type="button" aria-haspopup="menu" [attr.aria-expanded]="profileMenuOpen()" (click)="toggleProfileMenu()">My Profile <span aria-hidden="true">⌄</span></button>

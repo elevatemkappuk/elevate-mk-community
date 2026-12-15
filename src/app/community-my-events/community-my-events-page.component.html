@@ -1,0 +1,22 @@
+<div class="my-events-shell">
+  <app-community-header [authenticated]="true" [signingOut]="signingOut()" (signOut)="signOut()" />
+  <main class="my-events-main" aria-labelledby="my-events-title">
+    <header class="my-events-heading"><div><p class="eyebrow">Your Community</p><h1 id="my-events-title">My Events</h1><p>Your native Event participation, including registrations created by the Elevate MK team.</p></div><a class="my-events-back-link" routerLink="/community/events">Browse Events</a></header>
+    <nav class="my-events-tabs" aria-label="My Events views"><button type="button" [class.active]="category() === 'upcoming'" [attr.aria-current]="category() === 'upcoming' ? 'page' : null" (click)="selectCategory('upcoming')">Upcoming</button><button type="button" [class.active]="category() === 'past'" [attr.aria-current]="category() === 'past' ? 'page' : null" (click)="selectCategory('past')">Past</button><button type="button" [class.active]="category() === 'cancelled'" [attr.aria-current]="category() === 'cancelled' ? 'page' : null" (click)="selectCategory('cancelled')">Cancelled</button></nav>
+    @if (loading()) { <p class="my-events-state" role="status">Loading your Eventsâ€¦</p> }
+    @else if (error()) { <section class="my-events-state my-events-error" role="alert"><h2>My Events is temporarily unavailable.</h2><p>Please try again. Your participation data has not been changed.</p><button type="button" (click)="retry()">Try again</button></section> }
+    @else if (!events().length) { <section class="my-events-state"><h2>No {{ category() }} Events</h2><p>Events you register for will appear here.</p><a routerLink="/community/events">Browse Events</a></section> }
+    @else {
+      <div class="my-events-results-heading"><p class="eyebrow">{{ count() }} Event{{ count() === 1 ? '' : 's' }}</p></div>
+      <section class="my-events-list" [attr.aria-label]="category() + ' Events'">
+        @for (item of events(); track item.event.public_id) {
+          <article class="my-event-card" [class.is-cancelled]="category() === 'cancelled' || isCancelledEvent(item)">
+            <div class="my-event-card-main"><p class="my-event-date">{{ dateLabel(item) }} · {{ timeLabel(item) }}</p><h2><a [routerLink]="['/community/events', item.event.public_id]">{{ item.event.name }}</a></h2><p class="my-event-venue">{{ item.event.location || (item.event.format === 'ONLINE' ? 'Online' : 'Location to be confirmed') }}</p>@if (isStaffCreated(item)) { <span class="my-event-source">Registered by Elevate MK</span> }</div>
+            <div class="my-event-card-status"><span class="my-event-badge">{{ participationLabel(item.participation_state) }}</span>@if (item.participation?.ticket; as ticket) { <span class="my-event-badge secondary">Ticket: {{ ticketLabel(ticket.status) }}</span> }@if (isCancelledEvent(item)) { <p class="my-event-notice">This Event was cancelled by Elevate MK.</p> }@if (item.participation?.reconfirmation_required) { <p class="my-event-reconfirm" role="status">Reconfirm by {{ reconfirmationDeadline(item) }}</p> }@if (item.actions.can_view_ticket) { <span class="my-event-ticket-placeholder">Ticket access will be available in the next update.</span> }</div>
+          </article>
+        }
+      </section>
+      @if (pageCount() > 1) { <nav class="my-events-pagination" aria-label="My Events pages"><button type="button" [disabled]="page() === 1" (click)="goToPage(page() - 1)">Previous</button><span>Page {{ page() }} of {{ pageCount() }}</span><button type="button" [disabled]="page() === pageCount()" (click)="goToPage(page() + 1)">Next</button></nav> }
+    }
+  </main>
+</div>

@@ -9,7 +9,7 @@ deferred to Phase 2.12 hardening.**
 
 This guide documents how the Angular Community web portal will consume the authoritative Django Events domain during Phase 2 Event Content & Discovery. It is application-specific; the API repository remains authoritative for domain models, API contracts, authentication, authorization and media policy.
 
-Phase 2.6B delivered authenticated discovery and Next Event. Phase 2.7 adds Event content pages, related resources, sharing and calendar download. Participation and ticketing remain deferred from implementation; the approved Phase 3F requirements and proposed contract are recorded in [events-phase-3f.md](events-phase-3f.md). Subscriptions, offline media and Featured Events remain deferred. The supplied screenshots are provisional visual references only.
+Phase 2.6B delivered authenticated discovery and Next Event. Phase 2.7 adds Event content pages, related resources, sharing and calendar download. Phase 3F.13 adds Event-detail participation reads and one-click Join, and Phase 3F.14 adds the authenticated My Events workspace against the UUID-based API contract. Ticket detail, QR, PDF and resend remain deferred from UI implementation. The approved Phase 3F requirements are recorded in [events-phase-3f.md](events-phase-3f.md). Subscriptions, offline media and Featured Events remain deferred. The supplied screenshots are provisional visual references only.
 
 ## Current implementation status
 
