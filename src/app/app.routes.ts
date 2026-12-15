@@ -30,6 +30,7 @@ export const routes: Routes = [
   { path: 'community', loadComponent: () => import('./community-home/community-home-page.component').then((module) => module.CommunityHomePageComponent), canActivate: [communityAuthGuard] },
   { path: 'community/events', component: CommunityEventsPageComponent, canActivate: [communityAuthGuard] },
   { path: 'community/my-events', loadComponent: () => import('./community-my-events/community-my-events-page.component').then((module) => module.CommunityMyEventsPageComponent), canActivate: [communityAuthGuard] },
+  { path: 'community/events/:eventId/ticket', loadComponent: () => import('./community-ticket/community-ticket-page.component').then((module) => module.CommunityTicketPageComponent), canActivate: [communityAuthGuard] },
   { path: 'community/events/:eventId', component: CommunityEventDetailPageComponent, canActivate: [communityAuthGuard] },
   { path: 'community/event-series/:resourceId', component: CommunityRelatedResourcePageComponent, data: { resource: 'series' }, canActivate: [communityAuthGuard] },
   { path: 'community/speakers/:resourceId', component: CommunityRelatedResourcePageComponent, data: { resource: 'speaker' }, canActivate: [communityAuthGuard] },

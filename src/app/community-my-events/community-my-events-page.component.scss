@@ -28,7 +28,8 @@ h1 { margin: 0; color: var(--elevate-black); font-size: clamp(3.5rem, 10vw, 8rem
 .my-event-card-status { display: flex; flex-direction: column; align-items: flex-start; gap: .6rem; }
 .my-event-badge { display: inline-flex; border-radius: 999px; padding: .4rem .7rem; background: var(--elevate-gold); color: var(--elevate-black); font-size: .75rem; font-weight: 900; }
 .my-event-badge.secondary { background: var(--elevate-black); color: var(--elevate-page); }
-.my-event-notice, .my-event-reconfirm, .my-event-ticket-placeholder { margin: .2rem 0 0; color: var(--elevate-muted); font-size: .9rem; line-height: 1.45; }
+.my-event-notice, .my-event-reconfirm { margin: .2rem 0 0; color: var(--elevate-muted); font-size: .9rem; line-height: 1.45; }
+.my-event-ticket-link { margin-top: .2rem; color: var(--elevate-black); font-size: .9rem; font-weight: 800; text-underline-offset: .2rem; }
 .my-event-notice { color: #70251d; font-weight: 800; }
 .my-event-reconfirm { color: #7a5700; font-weight: 800; }
 .my-events-pagination { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: 2rem; }

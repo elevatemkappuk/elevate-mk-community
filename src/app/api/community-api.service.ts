@@ -280,6 +280,12 @@ export interface CommunityMyEventsPage {
   page_size: number;
   results: CommunityMyEventItem[];
 }
+export interface CommunityTicketProjection {
+  event: CommunityEventParticipation['event'];
+  participation: Omit<CommunityParticipationRecord, 'ticket'>;
+  ticket: CommunityParticipationTicket;
+}
+export interface CommunityTicketResendResponse { detail: string; code: 'ticket_resend_queued'; }
 
 export interface CommunityEventQuery {
   q?: string;
@@ -333,6 +339,20 @@ export class CommunityApiService {
   getMyEvents(category: CommunityMyEventsCategory = 'upcoming', page = 1, pageSize = 20): Observable<CommunityMyEventsPage> {
     const params = new HttpParams().set('category', category).set('page', page).set('page_size', pageSize);
     return this.http.get<CommunityMyEventsPage>(`${this.apiConfig.apiBaseUrl}/community/my-events/`, { params, withCredentials: true });
+  }
+  getEventTicket(publicId: string): Observable<CommunityTicketProjection> {
+    return this.http.get<CommunityTicketProjection>(`${this.apiConfig.apiBaseUrl}/community/events/${encodeURIComponent(publicId)}/ticket/`, { withCredentials: true });
+  }
+  getEventTicketQr(publicId: string): Observable<Blob> {
+    return this.http.get(`${this.apiConfig.apiBaseUrl}/community/events/${encodeURIComponent(publicId)}/ticket/qr/`, { withCredentials: true, responseType: 'blob' });
+  }
+  downloadEventTicket(publicId: string): Observable<Blob> {
+    return this.http.get(`${this.apiConfig.apiBaseUrl}/community/events/${encodeURIComponent(publicId)}/ticket/download/`, { withCredentials: true, responseType: 'blob' });
+  }
+  resendEventTicket(publicId: string): Observable<CommunityTicketResendResponse> {
+    return this.auth.bootstrapCsrf().pipe(
+      switchMap(() => this.http.post<CommunityTicketResendResponse>(`${this.apiConfig.apiBaseUrl}/community/events/${encodeURIComponent(publicId)}/ticket/resend/`, {}, { withCredentials: true })),
+    );
   }
   getEventSeries(publicId: string): Observable<CommunityEventSeries> { return this.http.get<CommunityEventSeries>(`${this.apiConfig.apiBaseUrl}/community/event-series/${encodeURIComponent(publicId)}/`, { withCredentials: true }); }
   getSpeaker(publicId: string): Observable<CommunitySpeakerProfile> { return this.http.get<CommunitySpeakerProfile>(`${this.apiConfig.apiBaseUrl}/community/speakers/${encodeURIComponent(publicId)}/`, { withCredentials: true }); }

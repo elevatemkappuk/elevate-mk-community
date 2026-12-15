@@ -5,10 +5,10 @@ The API repository's [Phase 3F architecture document](../../elevate-mk-api/docs/
 is authoritative for domain, authorization, lifecycle, ticket, notification
 and transaction behavior.
 
-Phase 3F.13 implements Event-detail participation reads and one-click Join and
-Phase 3F.14 implements the authenticated My Events workspace in this
-repository. Ticket detail, QR, PDF and resend mutations remain deferred in the
-Community UI. The future Community
+Phase 3F.13 implements Event-detail participation reads and one-click Join,
+Phase 3F.14 implements the authenticated My Events workspace, and Phase 3F.15
+implements the authenticated current-ticket detail, QR, PDF and resend UI in
+this repository. The future Community
 surface is limited to authenticated web-session participation and current free
 ticket access. Mobile participation, check-in, transfers, guest tickets,
 payments, waiting lists and external-registration conversion are excluded.
@@ -31,6 +31,11 @@ staff-session-only.
   pagination. It renders only the backend projection, including Staff-created
   native registrations, ticket state and permitted actions; it does not
   reproduce eligibility or lifecycle rules in the frontend.
+- Ticket detail uses the current-ticket metadata projection and authenticated
+  binary QR/PDF requests. QR and PDF object URLs are temporary and revoked;
+  resend feedback reports that delivery was requested, never that it was
+  delivered. Invalid or pending-reconfirmation tickets have no credential
+  actions.
 - My Events contains Upcoming, Past and Cancelled native participation.
 - Staff-created native registrations appear in the same workspace.
 - Pending reconfirmation offers Reconfirm and permitted Cancel.
