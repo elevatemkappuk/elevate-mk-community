@@ -35,7 +35,7 @@ describe('SignInPageComponent', () => {
         { provide: CommunityAuthService, useValue: auth },
         { provide: NotificationService, useValue: { error: () => 1 } },
         { provide: Router, useValue: router },
-        { provide: ActivatedRoute, useValue: {} },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: { get: () => null } } } },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(SignInPageComponent);

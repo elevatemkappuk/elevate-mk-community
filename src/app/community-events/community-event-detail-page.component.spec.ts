@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, provideRouter } from '@angular/router';
 import { Observable, Subject, of, throwError } from 'rxjs';
 
 import { CommunityApiService, CommunityEventDetail } from '../api/community-api.service';
@@ -49,7 +49,7 @@ describe('CommunityEventDetailPageComponent', () => {
       providers: [
         { provide: CommunityApiService, useValue: api },
         { provide: CommunityAuthService, useValue: auth },
-        { provide: Router, useValue: { navigateByUrl: vi.fn() } },
+        provideRouter([]),
         { provide: ActivatedRoute, useValue: { paramMap: of({ get: (key: string) => key === 'eventId' ? 'event-1' : null }), snapshot: { paramMap: { get: () => 'event-1' } } } },
       ],
     });
@@ -102,7 +102,7 @@ describe('CommunityEventDetailPageComponent', () => {
   it('loads participation with the Event public UUID and shows Join only when authorized', () => {
     const { component, fixture, api } = setup();
     expect(api.getEventParticipation).toHaveBeenCalledWith('event-1');
-    expect(fixture.nativeElement.querySelector('button:not([disabled])')?.textContent).toContain('Join Event');
+    expect(fixture.nativeElement.querySelector('.event-join-row button:not([disabled])')?.textContent).toContain('Join Event');
     expect(fixture.nativeElement.textContent).not.toContain('capacity');
     expect(component.participation()?.actions.can_join).toBe(true);
   });

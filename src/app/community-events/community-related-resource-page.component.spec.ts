@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, provideRouter } from '@angular/router';
 import { Observable, Subject, of, throwError } from 'rxjs';
 
 import { CommunityApiService } from '../api/community-api.service';
@@ -35,7 +35,7 @@ describe('CommunityRelatedResourcePageComponent', () => {
         { provide: CommunityApiService, useValue: api },
         { provide: CommunityAuthService, useValue: auth },
         { provide: API_CONFIG, useValue: { apiBaseUrl: '/api/v1' } },
-        { provide: Router, useValue: { navigateByUrl: vi.fn() } },
+        provideRouter([]),
         { provide: ActivatedRoute, useValue: { paramMap: of({ get: (key: string) => key === 'resourceId' ? 'resource-1' : null }), snapshot: { data: { resource: kind }, paramMap: { get: () => 'resource-1' } } } },
       ],
     });

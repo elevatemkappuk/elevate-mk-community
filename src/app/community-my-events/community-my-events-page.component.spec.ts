@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { Subject, of, throwError } from 'rxjs';
 
 import { CommunityApiService, CommunityMyEventsPage } from '../api/community-api.service';
@@ -26,17 +26,18 @@ describe('CommunityMyEventsPageComponent', () => {
     const epoch$ = new Subject<number>();
     const api = { getMyEvents: vi.fn(() => response), cancelEventParticipation: vi.fn(() => of(page.results[0])), rejoinEventParticipation: vi.fn(() => of(page.results[0])), reconfirmEventParticipation: vi.fn(() => of(page.results[0])) };
     const auth = { authenticationEpoch$: epoch$.asObservable(), getAuthenticationEpoch: vi.fn(() => 0), clearCurrentUser: vi.fn(), logout: vi.fn(() => of(void 0)) };
-    const router = { navigate: vi.fn(() => Promise.resolve(true)), navigateByUrl: vi.fn(() => Promise.resolve(true)) };
     TestBed.configureTestingModule({
       imports: [CommunityMyEventsPageComponent],
       providers: [
         { provide: CommunityApiService, useValue: api },
         { provide: CommunityAuthService, useValue: auth },
-        { provide: Router, useValue: router },
+        provideRouter([]),
         { provide: ActivatedRoute, useValue: { queryParamMap: query$.asObservable(), snapshot: { queryParamMap: convertToParamMap({}) } } },
       ],
     });
     const fixture = TestBed.createComponent(CommunityMyEventsPageComponent);
+    const router = TestBed.inject(Router);
+    vi.spyOn(router, 'navigate').mockResolvedValue(true);
     fixture.detectChanges();
     query$.next(convertToParamMap({}));
     fixture.detectChanges();
@@ -64,9 +65,12 @@ describe('CommunityMyEventsPageComponent', () => {
     const empty: CommunityMyEventsPage = { ...page, count: 0, results: [] };
     const { fixture } = setup(of(empty));
     expect(fixture.nativeElement.textContent).toContain('No upcoming Events');
-    const errorSetup = setup(throwError(() => ({ status: 500, body: null })));
-    expect(errorSetup.fixture.nativeElement.textContent).toContain('temporarily unavailable');
-    expect(errorSetup.component.events()).toEqual([]);
+    const errorApi = TestBed.inject(CommunityApiService) as unknown as { getMyEvents: ReturnType<typeof vi.fn> };
+    errorApi.getMyEvents.mockReturnValue(throwError(() => ({ status: 500, body: null })));
+    (fixture.componentInstance as unknown as { load: () => void }).load();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('temporarily unavailable');
+    expect(fixture.componentInstance.events()).toEqual([]);
   });
 
   it('clears rows when the authentication epoch changes and ignores late responses', () => {

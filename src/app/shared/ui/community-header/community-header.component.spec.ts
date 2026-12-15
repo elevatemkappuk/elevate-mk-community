@@ -26,7 +26,7 @@ describe('CommunityHeaderComponent', () => {
 
   it('keeps Community, Events and Connect in the primary navigation with profile actions grouped', () => {
     const links = [...fixture.nativeElement.querySelectorAll('.authenticated-nav a')] as HTMLAnchorElement[];
-    expect(links.map((link) => link.textContent?.trim())).toEqual(['Community', 'Events', 'Connect']);
+    expect(links.map((link) => link.textContent?.trim())).toEqual(['Community', 'Events', 'My Events', 'Connect']);
     expect(links[0].getAttribute('href')).toBe('/community');
     expect(fixture.nativeElement.querySelector('.profile-menu-trigger')).not.toBeNull();
   });

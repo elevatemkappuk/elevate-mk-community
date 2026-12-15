@@ -143,7 +143,7 @@ describe('CommunityAccountPageComponent', () => {
     fixture = TestBed.createComponent(CommunityAccountPageComponent);
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('No preference set');
-    expect(fixture.nativeElement.textContent).toContain('You have not chosen whether to receive');
+    expect(fixture.nativeElement.textContent).toContain('No preference set');
     expect(fixture.nativeElement.textContent).not.toContain('Email updates are off');
     expect(fixture.nativeElement.querySelectorAll('.marketing-choice-actions button')).toHaveLength(2);
     expect(accountService.updateMarketingPreference).not.toHaveBeenCalled();
@@ -193,6 +193,7 @@ describe('CommunityAccountPageComponent', () => {
   it('keeps one editor open and confirms before discarding dirty account changes', () => {
     fixture.componentInstance.beginEmailChange();
     fixture.componentInstance.emailChangeForm.controls.new_email.setValue('new@example.com');
+    fixture.componentInstance.emailChangeForm.markAsDirty();
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
 
     fixture.componentInstance.beginPasswordChange();

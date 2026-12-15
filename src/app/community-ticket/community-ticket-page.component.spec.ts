@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, provideRouter } from '@angular/router';
 import { Subject, of, throwError } from 'rxjs';
 
 import { CommunityApiService } from '../api/community-api.service';
@@ -27,10 +27,9 @@ describe('CommunityTicketPageComponent', () => {
       reconfirmEventParticipation: vi.fn(() => of({ event: ticket.event, participation_state: 'CONFIRMED', participation: { ...ticket.participation, reconfirmation_required: false, reconfirmation_version: null, ticket: ticket.ticket }, registration: { availability: 'DISABLED' }, actions })),
     };
     const auth = { authenticationEpoch$: epoch$.asObservable(), getAuthenticationEpoch: vi.fn(() => 0), clearCurrentUser: vi.fn(), bootstrapCsrf: vi.fn(() => of(void 0)), logout: vi.fn(() => of(void 0)) };
-    const router = { navigateByUrl: vi.fn(() => Promise.resolve(true)) };
     TestBed.configureTestingModule({ imports: [CommunityTicketPageComponent], providers: [
       { provide: CommunityApiService, useValue: api }, { provide: CommunityAuthService, useValue: auth },
-      { provide: Router, useValue: router }, { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => 'event-1' } } } },
+      provideRouter([]), { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => 'event-1' } } } },
     ] });
     const fixture = TestBed.createComponent(CommunityTicketPageComponent);
     fixture.detectChanges();
@@ -60,9 +59,12 @@ describe('CommunityTicketPageComponent', () => {
   });
 
   it('requests resend once and reports queued rather than delivered', () => {
+    const response$ = new Subject<{ detail: string; code: 'ticket_resend_queued' }>();
     const { component, api, fixture } = setup();
+    api.resendEventTicket.mockReturnValue(response$.asObservable());
     component.resend();
     component.resend();
+    response$.next({ detail: 'queued', code: 'ticket_resend_queued' });
     fixture.detectChanges();
     expect(api.resendEventTicket).toHaveBeenCalledTimes(1);
     expect(fixture.nativeElement.textContent).toContain('requested');
@@ -73,7 +75,7 @@ describe('CommunityTicketPageComponent', () => {
     const invalid = { ...ticket, ticket: { ...ticket.ticket, status: 'REVOKED', effective_valid: false } };
     const { fixture } = setup(of(invalid));
     expect(fixture.nativeElement.textContent).toContain('Ticket access is unavailable');
-    expect(fixture.nativeElement.querySelector('button')?.hasAttribute('disabled')).toBe(true);
+    expect(fixture.nativeElement.querySelector('.ticket-actions button')?.hasAttribute('disabled')).toBe(true);
   });
 
   it('clears ticket and QR state when authentication changes or a response arrives late', () => {

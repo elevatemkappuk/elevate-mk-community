@@ -1,6 +1,8 @@
-import { HttpInterceptorFn } from '@angular/common/http';
+import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
+import { catchError, throwError } from 'rxjs';
 
+import { CommunityAuthService } from '../../api/community-auth.service';
 import { API_CONFIG } from './api-config';
 
 const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
@@ -45,5 +47,13 @@ export const communityCredentialsInterceptor: HttpInterceptorFn = (request, next
     ? request.clone({ headers: request.headers.set('X-CSRFToken', token) })
     : request;
 
-  return next(withCsrf.clone({ withCredentials: true }));
+  const auth = inject(CommunityAuthService, { optional: true });
+  return next(withCsrf.clone({ withCredentials: true })).pipe(
+    catchError((error: unknown) => {
+      if (error instanceof HttpErrorResponse && error.status === 401 && auth) {
+        auth.clearCurrentUser();
+      }
+      return throwError(() => error);
+    }),
+  );
 };

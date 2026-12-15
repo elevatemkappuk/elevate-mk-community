@@ -221,6 +221,19 @@ New and modified web functionality targets WCAG 2.2 AA: semantic headings, keybo
 
 ## Testing and validation strategy
 
+### Phase 3G.3 frontend hardening
+
+The completed local Community hardening pass recorded 41 passing test files
+and 265 passing tests after test-fixture corrections for the current router,
+authentication-epoch, My Events and ticket-action contracts. TypeScript
+application/spec compilation and the production build also passed. The build
+retains documented non-blocking bundle/style budget warnings. This evidence
+does not substitute for browser/UAT, deployed session-cookie verification,
+staging checks, or backend authorization acceptance. The independent OWASP
+source review resolved the Community session-expiry finding; it recorded only
+a low-severity, non-blocking recommendation for field-specific external URL
+host/HTTPS validation.
+
 Phases 2.6B and 2.7 add API query, route, authentication-guard and Event-detail
 error-classification regression coverage. Automated suites and browser/UAT
 execution are deferred to final hardening under project policy; added tests are

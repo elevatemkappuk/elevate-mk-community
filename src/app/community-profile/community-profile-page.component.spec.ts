@@ -71,7 +71,7 @@ describe('CommunityProfilePageComponent', () => {
     const image = fixture.nativeElement.querySelector('app-profile-avatar img') as HTMLImageElement;
     expect(image).not.toBeNull();
     expect(image.alt).toContain('Amina Zulu');
-    expect(fixture.nativeElement.textContent).toContain('Complete your profile');
+    expect(fixture.nativeElement.textContent).toContain('Profile completeness');
   });
 
   it('does not render the review banner when review is not required', () => {
@@ -83,8 +83,8 @@ describe('CommunityProfilePageComponent', () => {
 
   it('shows the member-facing Connect visibility state and owner link', () => {
     const element = fixture.nativeElement as HTMLElement;
-    expect(element.textContent).toContain('Visible to Community members');
-    expect(element.textContent).toContain('View my Connect profile');
+    expect(element.textContent).toContain('Your profile is visible to Community members.');
+    expect(element.textContent).toContain('View Connect profile');
     expect(element.querySelector('a[href="/community/directory/member-1"]')).not.toBeNull();
   });
 
@@ -116,7 +116,7 @@ describe('CommunityProfilePageComponent', () => {
     profileService.getProfile.mockReturnValue(of({ ...profile, community: { ...profile.community, directory_visible: false } }));
     fixture = TestBed.createComponent(CommunityProfilePageComponent);
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain("Your profile isn't currently discoverable in Connect.");
+    expect(fixture.nativeElement.textContent).toContain('Not discoverable in Connect');
     expect(fixture.nativeElement.textContent).toContain('Edit visibility');
     expect(fixture.nativeElement.textContent).not.toContain('member-1');
   });
