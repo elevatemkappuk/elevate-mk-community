@@ -54,10 +54,11 @@ not a blanket manual pass; only explicitly successful retests are accepted.
 Automated tests were added but not executed. Phase 9 still requires full
 regression/browser/UAT, PostgreSQL concurrency and rollback checks, independent
 OWASP review, complete auth/CSRF/owner/feature-flag/media/resend verification,
-and any outstanding TypeScript, Angular and Django system checks. AUTH-001
-and the documented Django Admin Membership-governance limitation remain
-outside this implementation; generated sample PDFs and temporary diagnostics
-are not release artifacts.
+and any outstanding TypeScript, Angular and Django system checks. AUTH-001 is
+an approved Accepted Risk, not a Phase 9 remediation item; its
+privileged-workflow consequences and unchanged Django Admin boundary remain
+documented. Generated sample PDFs and temporary diagnostics are not release
+artifacts.
 
 ## Current implementation status
 
