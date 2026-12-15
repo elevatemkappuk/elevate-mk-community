@@ -39,6 +39,9 @@
             <div class="event-participation-details">
               <p><strong>{{ participationLabel(state.participation_state) }}</strong>@if (record.ticket; as ticket) { <span class="event-status-badge">Ticket: {{ ticketLabel(ticket.status) }}</span> }</p>
               @if (record.reconfirmation_required) { <p class="event-reconfirmation" role="status">Please reconfirm by {{ reconfirmationDeadline() }}.</p> }
+              @if (state.actions.can_reconfirm) { <button type="button" (click)="reconfirmParticipation()" [disabled]="participationSubmitting()">{{ participationSubmitting() ? 'Reconfirming…' : 'Reconfirm' }}</button> }
+              @if (state.actions.can_cancel) { <button type="button" (click)="cancelPrompt()" [disabled]="participationSubmitting()">Cancel Registration</button> }
+              @if (state.actions.can_rejoin) { <button type="button" (click)="rejoinParticipation()" [disabled]="participationSubmitting()">{{ participationSubmitting() ? 'Rejoining…' : 'Rejoin' }}</button> }
               @if (state.actions.can_view_ticket) { <a class="event-ticket-link" [routerLink]="['/community/events', event()?.public_id, 'ticket']">View Ticket</a> }
             </div>
           } @else if (state.actions.can_join) {
@@ -47,6 +50,7 @@
             <p class="event-participation-message">{{ availabilityLabel(state.registration.availability) }}. This Event is informational only until registration is available.</p>
           }
           @if (participationMessage()) { <p class="event-participation-success" role="status">{{ participationMessage() }}</p> }
+          @if (confirmingCancel()) { <div class="event-confirmation" role="dialog" aria-modal="true" aria-labelledby="cancel-registration-title"><h3 id="cancel-registration-title">Cancel registration?</h3><p>This will invalidate your ticket and release your reserved place.</p><button type="button" (click)="cancelParticipation()" [disabled]="participationSubmitting()">Confirm cancellation</button><button type="button" (click)="dismissCancel()" [disabled]="participationSubmitting()">Keep registration</button></div> }
         }
       </section>
       }

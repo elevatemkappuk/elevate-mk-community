@@ -15,6 +15,10 @@ h1 { max-width: 18ch; margin: 0; font-size: clamp(2.4rem, 7vw, 5.5rem); letter-s
 .ticket-details strong { color: var(--elevate-gold); font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; }
 .ticket-admission { margin-top: 2rem; color: var(--elevate-page) !important; font-weight: 800; }
 .ticket-notice { display: grid; gap: .3rem; margin-bottom: 1.25rem; border-left: .25rem solid #b3473c; padding: .8rem 1rem; background: #fff1ef; color: #70251d; }
+.ticket-reconfirmation, .ticket-confirmation { display: grid; gap: .75rem; margin-bottom: 1.25rem; padding: 1rem; border: 1px solid #d8b96d; border-radius: .75rem; background: #fff9e8; }
+.ticket-reconfirmation h2, .ticket-confirmation h2, .ticket-reconfirmation p, .ticket-confirmation p { margin: 0; }
+.ticket-reconfirmation button, .ticket-confirmation button, .ticket-lifecycle-actions button { width: fit-content; border: 1px solid var(--elevate-black); border-radius: 999px; padding: .65rem 1rem; background: var(--elevate-black); color: var(--elevate-page); font: inherit; font-weight: 800; cursor: pointer; }
+.ticket-lifecycle-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1rem; }
 .ticket-state { display: grid; gap: 1rem; padding: 5rem 0; color: var(--elevate-muted); }
 .ticket-state h1 { color: var(--elevate-black); }
 .ticket-state a { color: var(--elevate-black); font-weight: 800; }

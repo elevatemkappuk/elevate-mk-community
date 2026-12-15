@@ -31,6 +31,9 @@ export class CommunityMyEventsPageComponent implements OnInit, OnDestroy {
   readonly loading = signal(true);
   readonly error = signal(false);
   readonly signingOut = signal(false);
+  readonly actionBusy = signal<string | null>(null);
+  readonly actionError = signal('');
+  readonly confirmingCancel = signal<string | null>(null);
 
   ngOnInit(): void {
     this.authEpochSubscription = this.auth.authenticationEpoch$.subscribe(() => {
@@ -85,6 +88,33 @@ export class CommunityMyEventsPageComponent implements OnInit, OnDestroy {
   isStaffCreated(item: CommunityMyEventItem): boolean { return item.participation?.registration_method === 'STAFF'; }
   isCancelledEvent(item: CommunityMyEventItem): boolean { return item.event.status === 'CANCELLED'; }
   reconfirmationDeadline(item: CommunityMyEventItem): string { const deadline = item.participation?.reconfirmation_deadline; return deadline ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: item.event.timezone }).format(new Date(deadline)) : ''; }
+  cancelPrompt(publicId: string): void { if (!this.actionBusy() && this.events().find((item) => item.event.public_id === publicId)?.actions.can_cancel) this.confirmingCancel.set(publicId); }
+  dismissCancel(): void { if (!this.actionBusy()) this.confirmingCancel.set(null); }
+  cancelParticipation(item: CommunityMyEventItem): void { this.runAction(item, 'cancel', this.api.cancelEventParticipation(item.event.public_id)); }
+  rejoinParticipation(item: CommunityMyEventItem): void { this.runAction(item, 'rejoin', this.api.rejoinEventParticipation(item.event.public_id)); }
+  reconfirmParticipation(item: CommunityMyEventItem): void { const version = item.participation?.reconfirmation_version; if (version === null || version === undefined) return; this.runAction(item, 'reconfirm', this.api.reconfirmEventParticipation(item.event.public_id, version)); }
+
+  private runAction(item: CommunityMyEventItem, action: string, request: ReturnType<CommunityApiService['cancelEventParticipation']>): void {
+    if (this.actionBusy()) return;
+    const sequence = this.requestSequence;
+    const epoch = this.auth.getAuthenticationEpoch();
+    this.actionBusy.set(item.event.public_id + ':' + action);
+    this.actionError.set('');
+    this.confirmingCancel.set(null);
+    request.subscribe({
+      next: (projection) => {
+        if (sequence !== this.requestSequence || epoch !== this.auth.getAuthenticationEpoch() || !this.events().some((event) => event.event.public_id === item.event.public_id)) return;
+        this.events.update((events) => events.map((event) => event.event.public_id === item.event.public_id ? { ...projection, category: event.category } : event));
+        this.actionBusy.set(null);
+      },
+      error: (error: CommunityApiError) => {
+        if (error.status === 401) this.auth.clearCurrentUser();
+        if (sequence !== this.requestSequence || epoch !== this.auth.getAuthenticationEpoch()) return;
+        this.actionBusy.set(null);
+        this.actionError.set(error.status === 409 ? 'This participation changed elsewhere. Review the latest Event state.' : 'The Event action could not be completed. Please try again.');
+      },
+    });
+  }
 
   private load(): void {
     const sequence = ++this.requestSequence;

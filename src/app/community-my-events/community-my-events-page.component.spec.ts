@@ -14,7 +14,7 @@ const page: CommunityMyEventsPage = {
     category: 'upcoming',
     event: { public_id: 'event-1', name: 'Community Event', start_at: '2026-12-20T10:00:00Z', end_at: null, timezone: 'Europe/London', format: 'IN_PERSON', location: 'Milton Keynes', status: 'SCHEDULED', lifecycle: 'upcoming' },
     participation_state: 'CONFIRMED',
-    participation: { status: 'REGISTERED', registration_lifecycle: 'CONFIRMED', registration_method: 'STAFF', reconfirmation_required: false, reconfirmation_deadline: null, ticket: { reference: 'ticket-1', status: 'ISSUED', effective_valid: true } },
+    participation: { status: 'REGISTERED', registration_lifecycle: 'CONFIRMED', registration_method: 'STAFF', reconfirmation_required: false, reconfirmation_deadline: null, reconfirmation_version: null, ticket: { reference: 'ticket-1', status: 'ISSUED', effective_valid: true } },
     registration: { availability: 'DISABLED' },
     actions: { can_join: false, can_cancel: true, can_rejoin: false, can_reconfirm: false, can_view_ticket: true, can_download_ticket: true, can_resend: true },
   }],
@@ -24,7 +24,7 @@ describe('CommunityMyEventsPageComponent', () => {
   function setup(response = of(page)) {
     const query$ = new Subject<ReturnType<typeof convertToParamMap>>();
     const epoch$ = new Subject<number>();
-    const api = { getMyEvents: vi.fn(() => response) };
+    const api = { getMyEvents: vi.fn(() => response), cancelEventParticipation: vi.fn(() => of(page.results[0])), rejoinEventParticipation: vi.fn(() => of(page.results[0])), reconfirmEventParticipation: vi.fn(() => of(page.results[0])) };
     const auth = { authenticationEpoch$: epoch$.asObservable(), getAuthenticationEpoch: vi.fn(() => 0), clearCurrentUser: vi.fn(), logout: vi.fn(() => of(void 0)) };
     const router = { navigate: vi.fn(() => Promise.resolve(true)), navigateByUrl: vi.fn(() => Promise.resolve(true)) };
     TestBed.configureTestingModule({

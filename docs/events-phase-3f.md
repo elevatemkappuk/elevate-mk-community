@@ -1,6 +1,6 @@
 # Community Events Phase 3F Contract
 
-Status: **Approved requirements / Community Phase 3F.13 UI implemented in source; runtime acceptance unverified.**
+Status: **Approved requirements / Community Phase 3F.16 UI implemented in source; runtime acceptance unverified.**
 The API repository's [Phase 3F architecture document](../../elevate-mk-api/docs/EVENTS_PHASE_3F.md)
 is authoritative for domain, authorization, lifecycle, ticket, notification
 and transaction behavior.
@@ -42,6 +42,23 @@ staff-session-only.
 - Expired reconfirmation offers Rejoin only when the API authorizes it.
 - Current QR/PDF/resend actions disappear after Event end or ticket invalidation.
 - External-registration Events remain informational.
+
+## Phase 3F.16 lifecycle actions
+
+Event detail, My Events and current ticket detail consume the backend action
+projection for Cancel, Rejoin and Reconfirm. Cancellation requires explicit
+confirmation and explains ticket invalidation and capacity release. Rejoin and
+Reconfirm submit only when their backend action is true; Reconfirm submits the
+authoritative nullable `participation.reconfirmation_version` and never derives
+a version locally. Stale participation and expired reconfirmation responses
+are shown as reviewable errors and are never retried automatically.
+
+Successful mutations replace local state with the authoritative response. Ticket
+detail reloads ticket metadata and QR state after a mutation, revoking temporary
+object URLs when protected state changes. Auth-epoch, request-sequence and
+Event public UUID checks prevent late responses from repopulating another
+Event's data. Lifecycle regression tests were added but remain unexecuted until
+Phase 9 — Final Hardening.
 
 The frontend must use API action projections rather than infer eligibility from
 visibility, membership labels or feature flags. Existing auth-epoch and

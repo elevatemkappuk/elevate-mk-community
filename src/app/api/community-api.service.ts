@@ -252,6 +252,7 @@ export interface CommunityParticipationRecord {
   registration_method: string;
   reconfirmation_required: boolean;
   reconfirmation_deadline: string | null;
+  reconfirmation_version: number | null;
   ticket: CommunityParticipationTicket | null;
 }
 export interface CommunityParticipationActions {
@@ -334,6 +335,21 @@ export class CommunityApiService {
   joinEvent(publicId: string): Observable<CommunityEventParticipation> {
     return this.auth.bootstrapCsrf().pipe(
       switchMap(() => this.http.post<CommunityEventParticipation>(`${this.apiConfig.apiBaseUrl}/community/events/${encodeURIComponent(publicId)}/participation/`, {}, { withCredentials: true })),
+    );
+  }
+  cancelEventParticipation(publicId: string): Observable<CommunityEventParticipation> {
+    return this.auth.bootstrapCsrf().pipe(
+      switchMap(() => this.http.post<CommunityEventParticipation>(`${this.apiConfig.apiBaseUrl}/community/events/${encodeURIComponent(publicId)}/participation/cancel/`, {}, { withCredentials: true })),
+    );
+  }
+  rejoinEventParticipation(publicId: string): Observable<CommunityEventParticipation> {
+    return this.auth.bootstrapCsrf().pipe(
+      switchMap(() => this.http.post<CommunityEventParticipation>(`${this.apiConfig.apiBaseUrl}/community/events/${encodeURIComponent(publicId)}/participation/rejoin/`, {}, { withCredentials: true })),
+    );
+  }
+  reconfirmEventParticipation(publicId: string, reconfirmationVersion: number): Observable<CommunityEventParticipation> {
+    return this.auth.bootstrapCsrf().pipe(
+      switchMap(() => this.http.post<CommunityEventParticipation>(`${this.apiConfig.apiBaseUrl}/community/events/${encodeURIComponent(publicId)}/participation/reconfirm/`, { reconfirmation_version: reconfirmationVersion }, { withCredentials: true })),
     );
   }
   getMyEvents(category: CommunityMyEventsCategory = 'upcoming', page = 1, pageSize = 20): Observable<CommunityMyEventsPage> {

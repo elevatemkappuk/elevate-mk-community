@@ -6,7 +6,7 @@ import { CommunityApiService, CommunityParticipationActions, CommunityTicketProj
 import { CommunityApiError, CommunityAuthService } from '../api/community-auth.service';
 import { CommunityHeaderComponent } from '../shared/ui/community-header/community-header.component';
 
-type TicketError = 'authorization' | 'unavailable' | 'rate_limited' | 'network' | 'server';
+type TicketError = 'authorization' | 'unavailable' | 'rate_limited' | 'network' | 'server' | 'stale' | 'expired';
 
 @Component({
   selector: 'app-community-ticket-page',
@@ -38,6 +38,8 @@ export class CommunityTicketPageComponent implements OnInit, OnDestroy {
   readonly error = signal<TicketError | null>(null);
   readonly message = signal('');
   readonly signingOut = signal(false);
+  readonly actionBusy = signal<string | null>(null);
+  readonly confirmingCancel = signal(false);
 
   ngOnInit(): void {
     this.authEpochSubscription = this.auth.authenticationEpoch$.subscribe(() => {
@@ -62,10 +64,15 @@ export class CommunityTicketPageComponent implements OnInit, OnDestroy {
   dateLabel(): string { const event = this.ticket()?.event; return event ? new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: event.timezone }).format(new Date(event.start_at)) : ''; }
   timeLabel(): string { const event = this.ticket()?.event; return event ? new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', timeZone: event.timezone }).format(new Date(event.start_at)) : ''; }
   ticketStatus(): string { return ({ VALID: 'Valid', ISSUED: 'Issued', REVOKED: 'Revoked', EXPIRED: 'Expired', REPLACED: 'Replaced', INVALIDATED: 'Invalidated' } as Record<string, string>)[this.ticket()?.ticket.status ?? ''] ?? this.ticket()?.ticket.status ?? ''; }
-  resendErrorMessage(): string { return ({ authorization: 'Your Community session cannot access this ticket.', unavailable: 'This ticket is no longer available.', rate_limited: 'Ticket delivery was requested recently. Please try again later.', network: 'The ticket action could not be completed. Check your connection and try again.', server: 'The ticket service is temporarily unavailable. Please try again later.' } as Record<TicketError, string>)[this.error() ?? 'server']; }
+  resendErrorMessage(): string { return ({ authorization: 'Your Community session cannot access this ticket.', unavailable: 'This ticket is no longer available.', rate_limited: 'Ticket delivery was requested recently. Please try again later.', stale: 'This participation changed elsewhere. Refresh to review the latest status.', expired: 'This reconfirmation deadline has passed. Refresh to review the latest status.', network: 'The ticket action could not be completed. Check your connection and try again.', server: 'The ticket service is temporarily unavailable. Please try again later.' } as Record<TicketError, string>)[this.error() ?? 'server']; }
   isActionable(): boolean { return Boolean(this.ticket()?.ticket.effective_valid && this.actions()?.can_view_ticket); }
   reconfirmationRequired(): boolean { return this.ticket()?.participation.reconfirmation_required ?? false; }
   reconfirmationDeadline(): string { const value = this.ticket()?.participation.reconfirmation_deadline; const event = this.ticket()?.event; return value && event ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: event.timezone }).format(new Date(value)) : ''; }
+  cancelPrompt(): void { if (!this.actionBusy() && this.actions()?.can_cancel) this.confirmingCancel.set(true); }
+  dismissCancel(): void { if (!this.actionBusy()) this.confirmingCancel.set(false); }
+  cancelParticipation(): void { this.runAction('cancel', () => this.api.cancelEventParticipation(this.ticket()!.event.public_id)); }
+  rejoinParticipation(): void { this.runAction('rejoin', () => this.api.rejoinEventParticipation(this.ticket()!.event.public_id)); }
+  reconfirmParticipation(): void { const version = this.ticket()?.participation.reconfirmation_version; if (version === null || version === undefined) return; this.runAction('reconfirm', () => this.api.reconfirmEventParticipation(this.ticket()!.event.public_id, version)); }
 
   downloadPdf(): void {
     const eventId = this.ticket()?.event.public_id;
@@ -100,6 +107,21 @@ export class CommunityTicketPageComponent implements OnInit, OnDestroy {
     this.resendSubscription = this.api.resendEventTicket(eventId).subscribe({
       next: () => { if (!this.isCurrent(sequence, epoch, eventId)) return; this.resending.set(false); this.message.set('Ticket delivery has been requested. It has not been confirmed as delivered.'); },
       error: (error: CommunityApiError) => { if (error.status === 401) this.auth.clearCurrentUser(); if (!this.isCurrent(sequence, epoch, eventId)) return; this.resending.set(false); this.error.set(this.classifyError(error)); },
+    });
+  }
+
+  private runAction(action: 'cancel' | 'rejoin' | 'reconfirm', request: () => ReturnType<CommunityApiService['cancelEventParticipation']>): void {
+    const current = this.ticket();
+    const eventId = current?.event.public_id;
+    if (!eventId || this.actionBusy()) return;
+    this.actionBusy.set(action);
+    this.error.set(null);
+    this.confirmingCancel.set(false);
+    const sequence = this.requestSequence;
+    const epoch = this.auth.getAuthenticationEpoch();
+    request().subscribe({
+      next: () => { if (sequence !== this.requestSequence || epoch !== this.auth.getAuthenticationEpoch()) return; this.load(eventId); },
+      error: (error: CommunityApiError) => { if (error.status === 401) this.auth.clearCurrentUser(); if (sequence !== this.requestSequence || epoch !== this.auth.getAuthenticationEpoch()) return; this.actionBusy.set(null); this.error.set(this.classifyError(error)); },
     });
   }
 
@@ -143,12 +165,14 @@ export class CommunityTicketPageComponent implements OnInit, OnDestroy {
     this.qrLoading.set(false);
     this.downloading.set(false);
     this.resending.set(false);
+    this.actionBusy.set(null);
+    this.confirmingCancel.set(false);
     this.message.set('');
   }
 
   private revokeQrUrl(): void { if (this.qrObjectUrl) URL.revokeObjectURL(this.qrObjectUrl); this.qrObjectUrl = null; }
   private revokePdfUrl(): void { if (this.pdfObjectUrl) URL.revokeObjectURL(this.pdfObjectUrl); this.pdfObjectUrl = null; }
   private isCurrent(sequence: number, epoch: number, eventId: string): boolean { return sequence === this.requestSequence && epoch === this.auth.getAuthenticationEpoch() && (!this.ticket() || this.ticket()?.event.public_id === eventId); }
-  private classifyError(error: CommunityApiError): TicketError { if (error.status === 401 || error.status === 403) return 'authorization'; if (error.status === 404 || error.status === 409) return 'unavailable'; if (error.status === 429) return 'rate_limited'; if (error.status === 0) return 'network'; return 'server'; }
+  private classifyError(error: CommunityApiError): TicketError { const code = typeof error.body === 'object' && error.body !== null && 'code' in error.body ? String((error.body as { code?: unknown }).code) : ''; if (code === 'stale_reconfirmation' || code === 'stale_participation') return 'stale'; if (code === 'reconfirmation_expired') return 'expired'; if (error.status === 401 || error.status === 403) return 'authorization'; if (error.status === 404 || error.status === 409) return 'unavailable'; if (error.status === 429) return 'rate_limited'; if (error.status === 0) return 'network'; return 'server'; }
   private safeFilename(value: string): string { return value.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase().slice(0, 70) || 'event'; }
 }

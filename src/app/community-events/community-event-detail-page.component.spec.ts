@@ -32,7 +32,10 @@ describe('CommunityEventDetailPageComponent', () => {
     const api = {
       getEvent: vi.fn(() => response$),
       getEventParticipation: vi.fn(() => participationResponse$),
-      joinEvent: vi.fn(() => of({ ...noParticipation, participation_state: 'CONFIRMED', actions: { ...noParticipation.actions, can_join: false, can_view_ticket: true }, participation: { status: 'REGISTERED', registration_lifecycle: 'CONFIRMED', registration_method: 'NATIVE', reconfirmation_required: false, reconfirmation_deadline: null, ticket: { reference: 'ticket-1', status: 'ISSUED', effective_valid: true } } })),
+      joinEvent: vi.fn(() => of({ ...noParticipation, participation_state: 'CONFIRMED', actions: { ...noParticipation.actions, can_join: false, can_view_ticket: true }, participation: { status: 'REGISTERED', registration_lifecycle: 'CONFIRMED', registration_method: 'NATIVE', reconfirmation_required: false, reconfirmation_deadline: null, reconfirmation_version: null, ticket: { reference: 'ticket-1', status: 'ISSUED', effective_valid: true } } })),
+      cancelEventParticipation: vi.fn(() => of(noParticipation)),
+      rejoinEventParticipation: vi.fn(() => of(noParticipation)),
+      reconfirmEventParticipation: vi.fn(() => of(noParticipation)),
       downloadEventCalendar: vi.fn(() => calendarResponse),
     };
     const auth = {
@@ -150,6 +153,17 @@ describe('CommunityEventDetailPageComponent', () => {
     const { fixture } = setup(of(detail), throwError(() => ({ status: 500, body: null })), of(disabled));
     expect(fixture.nativeElement.textContent).toContain('Registration unavailable');
     expect(fixture.nativeElement.textContent).not.toContain('Join Event');
+  });
+
+  it('requires cancellation confirmation and submits the authoritative reconfirmation version', () => {
+    const { component, fixture, api } = setup();
+    component.participation.set({ ...noParticipation, participation_state: 'PENDING_RECONFIRMATION', participation: { status: 'REGISTERED', registration_lifecycle: 'PENDING_RECONFIRMATION', registration_method: 'STAFF', reconfirmation_required: true, reconfirmation_deadline: '2026-12-13T12:00:00Z', reconfirmation_version: 9, ticket: { reference: 'ticket-1', status: 'ISSUED', effective_valid: false } }, actions: { ...noParticipation.actions, can_join: false, can_cancel: true, can_reconfirm: true } } as never);
+    component.cancelPrompt();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent).toContain('release your reserved place');
+    component.dismissCancel();
+    component.reconfirmParticipation();
+    expect(api.reconfirmEventParticipation).toHaveBeenCalledWith('event-1', 9);
   });
 
   it('does not invent a canonical URL when the backend omits one', async () => {

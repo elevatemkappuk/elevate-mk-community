@@ -8,7 +8,7 @@ import { CommunityTicketPageComponent } from './community-ticket-page.component'
 
 const ticket = {
   event: { public_id: 'event-1', name: 'Community Event', start_at: '2026-12-20T10:00:00Z', end_at: null, timezone: 'Europe/London', format: 'IN_PERSON', location: 'Milton Keynes', status: 'SCHEDULED', lifecycle: 'upcoming' },
-  participation: { status: 'REGISTERED', registration_lifecycle: 'CONFIRMED', registration_method: 'STAFF', reconfirmation_required: false, reconfirmation_deadline: null },
+  participation: { status: 'REGISTERED', registration_lifecycle: 'CONFIRMED', registration_method: 'STAFF', reconfirmation_required: false, reconfirmation_deadline: null, reconfirmation_version: null },
   ticket: { reference: 'ticket-1', status: 'ISSUED', effective_valid: true },
 };
 const actions = { can_join: false, can_cancel: true, can_rejoin: false, can_reconfirm: false, can_view_ticket: true, can_download_ticket: true, can_resend: true };
@@ -22,6 +22,9 @@ describe('CommunityTicketPageComponent', () => {
       getEventTicketQr: vi.fn(() => qrResponse),
       downloadEventTicket: vi.fn(() => of(new Blob(['pdf'], { type: 'application/pdf' }))),
       resendEventTicket: vi.fn(() => of({ detail: 'queued', code: 'ticket_resend_queued' as const })),
+      cancelEventParticipation: vi.fn(() => of({ event: ticket.event, participation_state: 'CANCELLED', participation: { ...ticket.participation, registration_lifecycle: 'CANCELLED', ticket: { ...ticket.ticket, effective_valid: false } }, registration: { availability: 'DISABLED' }, actions: { ...actions, can_cancel: false, can_view_ticket: false } })),
+      rejoinEventParticipation: vi.fn(() => of({ event: ticket.event, participation_state: 'CONFIRMED', participation: { ...ticket.participation, ticket: ticket.ticket }, registration: { availability: 'AVAILABLE' }, actions })),
+      reconfirmEventParticipation: vi.fn(() => of({ event: ticket.event, participation_state: 'CONFIRMED', participation: { ...ticket.participation, reconfirmation_required: false, reconfirmation_version: null, ticket: ticket.ticket }, registration: { availability: 'DISABLED' }, actions })),
     };
     const auth = { authenticationEpoch$: epoch$.asObservable(), getAuthenticationEpoch: vi.fn(() => 0), clearCurrentUser: vi.fn(), bootstrapCsrf: vi.fn(() => of(void 0)), logout: vi.fn(() => of(void 0)) };
     const router = { navigateByUrl: vi.fn(() => Promise.resolve(true)) };
@@ -86,5 +89,13 @@ describe('CommunityTicketPageComponent', () => {
     component.resend();
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('requested recently');
+  });
+
+  it('exposes lifecycle actions from the backend projection and submits its version unchanged', () => {
+    const { component, api } = setup();
+    component.ticket.set({ ...ticket, participation: { ...ticket.participation, reconfirmation_required: true, reconfirmation_version: 4 } } as never);
+    component.actions.set({ ...actions, can_reconfirm: true });
+    component.reconfirmParticipation();
+    expect(api.reconfirmEventParticipation).toHaveBeenCalledWith('event-1', 4);
   });
 });
