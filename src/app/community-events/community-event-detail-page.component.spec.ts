@@ -158,6 +158,15 @@ describe('CommunityEventDetailPageComponent', () => {
     expect(fixture.nativeElement.textContent).not.toContain('Join Event');
   });
 
+  it('uses the paused registration message without changing availability rules', () => {
+    const paused = { ...noParticipation, registration: { availability: 'PAUSED' }, actions: { ...noParticipation.actions, can_join: false } };
+    const { fixture } = setup(of(detail), throwError(() => ({ status: 500, body: null })), of(paused));
+    expect(fixture.nativeElement.textContent).toContain('Registration paused');
+    expect(fixture.nativeElement.textContent).toContain('Registration is temporarily paused. Please check back later.');
+    expect(fixture.nativeElement.textContent).not.toContain('informational only');
+    expect(fixture.nativeElement.textContent).not.toContain('Join Event');
+  });
+
   it('requires cancellation confirmation and submits the authoritative reconfirmation version', () => {
     const { component, fixture, api } = setup();
     component.participation.set({ ...noParticipation, participation_state: 'PENDING_RECONFIRMATION', participation: { status: 'REGISTERED', registration_lifecycle: 'PENDING_RECONFIRMATION', registration_method: 'STAFF', reconfirmation_required: true, reconfirmation_deadline: '2026-12-13T12:00:00Z', reconfirmation_version: 9, ticket: { reference: 'ticket-1', status: 'ISSUED', effective_valid: false } }, actions: { ...noParticipation.actions, can_join: false, can_cancel: true, can_reconfirm: true } } as never);
