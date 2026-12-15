@@ -58,6 +58,14 @@ describe('CommunityEventDetailPageComponent', () => {
     return { fixture, component: fixture.componentInstance, api, auth, epoch$ };
   }
 
+  it('allows only HTTPS external navigation targets', () => {
+    const { component } = setup();
+
+    expect(component.safeExternalUrl('https://example.test/info')).toBe('https://example.test/info');
+    expect(component.safeExternalUrl('http://example.test/info')).toBeNull();
+    expect(component.safeExternalUrl('javascript:alert(1)')).toBeNull();
+  });
+
   it('rejects an unexpected promotional-only response without rendering restricted content', () => {
     const { component, fixture } = setup(of({ ...detail, description_html: undefined, speakers: undefined, sponsors: undefined, media: undefined, membership_required: true } as CommunityEventDetail));
     expect(component.event()).toBeNull();

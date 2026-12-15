@@ -403,6 +403,25 @@ Inspect CSRF bootstrap, the in-memory `X-CSRFToken` header, credentials,
 Inspect the API's `COMMUNITY_FRONTEND_URL` value. It should contain only the
 Community frontend base URL, without a route, fragment or inline comment.
 
+## Phase 3G.4 cross-application acceptance — 2026-12-15
+
+Community validation after the HTTPS-only external-navigation correction
+passed 41 test files and 267 tests, application/specification TypeScript
+checks, and the production Angular build. The build retains existing
+non-blocking budget warnings (initial bundle and the Community Home stylesheet).
+`npm audit --json` reported zero known vulnerabilities.
+
+The Community client uses the backend's session, CSRF, Membership, ownership,
+eligibility, ticket-validity, and available-action decisions. Authenticated
+staging/browser verification remains required for session cookies, owner-scoped
+unpublished Events, QR/PDF delivery, and ticket resend behavior. API-side
+authorization and dependency scanning are recorded in the API repository; the
+API dependency scan remains unverified where no approved scanner was installed.
+Production also requires shared throttle storage, gateway abuse protection,
+HSTS, notification worker/Brevo verification, explicit feature-flag approval,
+and ReportLab/branding asset verification. AUTH-001 remains an accepted risk;
+Django Admin is unchanged.
+
 ## Out of scope
 
 This document does not define deployment for Profile Photo storage,
