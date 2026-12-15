@@ -167,6 +167,16 @@ describe('CommunityEventDetailPageComponent', () => {
     expect(fixture.nativeElement.textContent).not.toContain('Join Event');
   });
 
+  it('uses member-friendly messages for each unavailable registration state', () => {
+    const { component } = setup();
+    expect(component.availabilityMessage('FULL', 'SCHEDULED')).toBe('This event is fully booked.');
+    expect(component.availabilityMessage('PAUSED', 'SCHEDULED')).toBe('Registration is temporarily paused. Please check back later.');
+    expect(component.availabilityMessage('CLOSED', 'SCHEDULED')).toBe('Registration for this event has closed.');
+    expect(component.availabilityMessage('NOT_OPEN', 'SCHEDULED')).toBe('Registration is not open yet.');
+    expect(component.availabilityMessage('EVENT_UNAVAILABLE', 'CANCELLED')).toBe('This event has been cancelled.');
+    expect(component.availabilityMessage('DISABLED', 'SCHEDULED')).toBe('Registration is currently unavailable.');
+  });
+
   it('requires cancellation confirmation and submits the authoritative reconfirmation version', () => {
     const { component, fixture, api } = setup();
     component.participation.set({ ...noParticipation, participation_state: 'PENDING_RECONFIRMATION', participation: { status: 'REGISTERED', registration_lifecycle: 'PENDING_RECONFIRMATION', registration_method: 'STAFF', reconfirmation_required: true, reconfirmation_deadline: '2026-12-13T12:00:00Z', reconfirmation_version: 9, ticket: { reference: 'ticket-1', status: 'ISSUED', effective_valid: false } }, actions: { ...noParticipation.actions, can_join: false, can_cancel: true, can_reconfirm: true } } as never);

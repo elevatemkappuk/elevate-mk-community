@@ -76,6 +76,19 @@ export class CommunityEventDetailPageComponent implements OnInit, OnDestroy {
   speakerNames(speakers: Array<{ display_name: string }> | undefined): string { return speakers?.map((speaker) => speaker.display_name).join(', ') ?? ''; }
   agendaTime(value: string): string { const timezone = this.event()?.timezone; return new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', timeZone: timezone }).format(new Date(value)); }
   availabilityLabel(value: CommunityRegistrationAvailability): string { return ({ AVAILABLE: 'Registration open', DISABLED: 'Registration unavailable', NOT_CONFIGURED: 'External registration', EVENT_UNAVAILABLE: 'Event unavailable', PAUSED: 'Registration paused', NOT_OPEN: 'Registration not open', CLOSED: 'Registration closed', FULL: 'Event full' } satisfies Record<CommunityRegistrationAvailability, string>)[value]; }
+  availabilityMessage(value: CommunityRegistrationAvailability, eventStatus: string | undefined): string {
+    if (eventStatus === 'CANCELLED') return 'This event has been cancelled.';
+    return ({
+      FULL: 'This event is fully booked.',
+      PAUSED: 'Registration is temporarily paused. Please check back later.',
+      CLOSED: 'Registration for this event has closed.',
+      NOT_OPEN: 'Registration is not open yet.',
+      DISABLED: 'Registration is currently unavailable.',
+      NOT_CONFIGURED: 'Registration is currently unavailable.',
+      EVENT_UNAVAILABLE: 'Registration is currently unavailable.',
+      AVAILABLE: 'Registration is currently unavailable.',
+    } satisfies Record<CommunityRegistrationAvailability, string>)[value];
+  }
   participationLabel(value: string): string { return ({ CONFIRMED: 'Going', PENDING_RECONFIRMATION: 'Reconfirmation required', CANCELLED: 'Cancelled', EXPIRED: 'Expired', NONE: 'Not registered' } as Record<string, string>)[value] ?? 'Participation recorded'; }
   ticketStatus(ticket: { status: string; effective_valid: boolean }, record: CommunityParticipationRecord): CommunityTicketStatus { return communityTicketStatus({ status: ticket.status, effectiveValid: ticket.effective_valid, reconfirmationRequired: record.reconfirmation_required, registrationLifecycle: record.registration_lifecycle, eventStatus: this.event()?.status }); }
   requiresReconfirmation(record: CommunityParticipationRecord): boolean { return record.reconfirmation_required && this.event()?.status !== 'CANCELLED'; }

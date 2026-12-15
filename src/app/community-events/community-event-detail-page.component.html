@@ -47,8 +47,7 @@
           } @else if (state.actions.can_join) {
             <div class="event-join-row"><p>Reserve your place in one click.</p><button type="button" (click)="joinEvent()" [disabled]="participationSubmitting()">{{ participationSubmitting() ? 'Registeringâ€¦' : 'Join Event' }}</button></div>
           } @else {
-            @if (state.registration.availability === 'PAUSED') { <p class="event-participation-message">Registration is temporarily paused. Please check back later.</p> }
-            @else { <p class="event-participation-message">{{ availabilityLabel(state.registration.availability) }}. This Event is informational only until registration is available.</p> }
+            <p class="event-participation-message">{{ availabilityMessage(state.registration.availability, event()?.status) }}</p>
           }
           @if (participationMessage()) { <p class="event-participation-success" role="status">{{ participationMessage() }}</p> }
           @if (confirmingCancel()) { <div class="event-confirmation" role="dialog" aria-modal="true" aria-labelledby="cancel-registration-title"><h3 id="cancel-registration-title">Cancel registration?</h3><p>This will invalidate your ticket and release your reserved place.</p><button type="button" (click)="cancelParticipation()" [disabled]="participationSubmitting()">Confirm cancellation</button><button type="button" (click)="dismissCancel()" [disabled]="participationSubmitting()">Keep registration</button></div> }
