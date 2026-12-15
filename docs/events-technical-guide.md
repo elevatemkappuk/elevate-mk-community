@@ -1,15 +1,63 @@
 # Community Events Technical Guide
 
-Status: **Phase 2.7 Community content experience implemented in source; the
-connected API migration state and one read-only Event detail probe were
-verified on 11 December 2026. Automated tests and browser verification remain
-deferred to Phase 2.12 hardening.**
+Status: **Phase 3F.13–3F.16 Community participation and ticketing implemented
+in source; selected local evidence is recorded below. Automated suites,
+browser/UAT and independent security acceptance remain Phase 9 gates.**
 
 ## Purpose and scope
 
 This guide documents how the Angular Community web portal will consume the authoritative Django Events domain during Phase 2 Event Content & Discovery. It is application-specific; the API repository remains authoritative for domain models, API contracts, authentication, authorization and media policy.
 
-Phase 2.6B delivered authenticated discovery and Next Event. Phase 2.7 adds Event content pages, related resources, sharing and calendar download. Phase 3F.13 adds Event-detail participation reads and one-click Join, Phase 3F.14 adds the authenticated My Events workspace, and Phase 3F.15 adds current-ticket detail, secure QR/PDF retrieval and self-service resend against the UUID-based API contract. The approved Phase 3F requirements are recorded in [events-phase-3f.md](events-phase-3f.md). Subscriptions, offline media and Featured Events remain deferred. The supplied screenshots are provisional visual references only.
+Phase 2.6B delivered authenticated discovery and Next Event. Phase 2.7 adds Event content pages, related resources, sharing and calendar download. Phase 3F.13–3F.16 add Event-detail participation reads and Join, My Events, current-ticket detail, secure QR/PDF retrieval, self-service resend, cancellation, rejoin and reconfirmation against the UUID-based API contract. The approved Phase 3F requirements are recorded in [events-phase-3f.md](events-phase-3f.md). Subscriptions, offline media and Featured Events remain deferred. The supplied screenshots are provisional visual references only.
+
+## Phase 3F Community participation and ticketing
+
+The implemented personal routes use Event `public_id` UUIDs and Community
+session authentication:
+
+```text
+GET/POST /api/v1/community/events/{public_id}/participation/
+POST     /api/v1/community/events/{public_id}/participation/cancel/
+POST     /api/v1/community/events/{public_id}/participation/rejoin/
+POST     /api/v1/community/events/{public_id}/participation/reconfirm/
+GET      /api/v1/community/my-events/?category=upcoming|past|cancelled
+GET      /api/v1/community/events/{public_id}/ticket/
+GET      /api/v1/community/events/{public_id}/ticket/qr/
+GET      /api/v1/community/events/{public_id}/ticket/download/
+POST     /api/v1/community/events/{public_id}/ticket/resend/
+```
+
+The API derives Person identity from the authenticated User, scopes every
+projection and mutation to the owner, and enforces active account,
+Membership, non-archived Person and effective ticket rules. Community does
+not expose internal IDs, capacity counts, credentials, QR payloads or PDF
+contents in application storage. Staff-created native registrations are
+included; Eventbrite and external participation are excluded. Effective
+status, availability, reconfirmation versions, classification and actions
+remain backend-authoritative.
+
+The UI provides one-click Join, Upcoming/Past/Cancelled My Events views,
+ticket QR/PDF/resend actions, and cancellation, rejoin and reconfirmation
+flows. QR/PDF object URLs are temporary and cleared on navigation or access
+loss. Notification messages describe queued/requested delivery, never
+delivery completion. Native Join/Rejoin and notification delivery remain
+controlled by the API feature flags; no flag was activated for this release.
+
+## Phase 3F acceptance evidence and remaining gates
+
+Manual verification identified and source corrections addressed the paused
+wording, Community button styling, effective ticket labels, Event-cancellation
+precedence, Staff-registration rejoin, PDF alignment import and My Events
+Cancelled empty-current-ticket failure. CRM review and ticket lifecycle
+corrections are documented in the API/CRM guides. These are corrected findings,
+not a blanket manual pass; only explicitly successful retests are accepted.
+Automated tests were added but not executed. Phase 9 still requires full
+regression/browser/UAT, PostgreSQL concurrency and rollback checks, independent
+OWASP review, complete auth/CSRF/owner/feature-flag/media/resend verification,
+and any outstanding TypeScript, Angular and Django system checks. AUTH-001
+and the documented Django Admin Membership-governance limitation remain
+outside this implementation; generated sample PDFs and temporary diagnostics
+are not release artifacts.
 
 ## Current implementation status
 

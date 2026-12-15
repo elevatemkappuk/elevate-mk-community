@@ -101,8 +101,34 @@ list contract does not provide cover-media references, so list cards normally
 use a branded fallback and do not fetch detail data per card. Detail pages
 consume authorized media preview URLs when returned.
 
-Viewing, sharing or calendaring an Event does not register a person. Saved Events, Going controls, attendee lists/counts, participation, ticketing, payments and networking are deferred.
+Viewing, sharing or calendaring an Event does not register a person. Saved Events, attendee lists/counts, payments and networking remain deferred; Phase 3F participation and ticketing are implemented in source and remain subject to the acceptance gates below.
 
 ## Future functionality
 
-Featured Events, Saved Events, Event Participation, ticketing, payments/refunds, waiting lists, invitation-only access, attendance/QR check-in, marketing attribution, recommendations, reminders, offline content, calendar subscriptions, staff previews, Public website integration, SEO/sitemaps, calendar-based discovery and networking are recorded in [events-future-enhancements.md](events-future-enhancements.md). Their documentation is not implementation authorization.
+Featured Events, Saved Events, payments/refunds, waiting lists, invitation-only access, attendance/QR check-in, marketing attribution, recommendations, reminders, offline content, calendar subscriptions, staff previews, Public website integration, SEO/sitemaps, calendar-based discovery and networking are recorded in [events-future-enhancements.md](events-future-enhancements.md). Their documentation is not implementation authorization.
+
+## Phase 3F member participation and ticketing
+
+Phase 3F Community participation is implemented in source: eligible members
+can Join, Cancel, Rejoin and Reconfirm through the authenticated Community
+experience; My Events provides Upcoming, Past and Cancelled views; and the
+current ticket experience provides effective status, QR display, branded PDF
+download and self-service resend. Staff-created native registrations are
+included, while Eventbrite and external participation remain excluded.
+
+Availability, eligibility, lifecycle classification and permitted actions are
+backend-authoritative. Native Join/Rejoin and notification delivery remain
+controlled by API feature flags; queued notification work is not proof of
+email delivery. ReportLab PDF generation and API-owned branding are described
+in the API Events documentation. No feature flag was activated for this
+release.
+
+Manual verification found and source corrections addressed Community status
+labels, cancellation precedence, paused wording, Staff-created rejoin, PDF
+rendering and the Cancelled My Events empty-ticket failure. These are recorded
+as corrected findings rather than a blanket manual pass. Automated tests were
+added but not executed. Phase 9 requires full regression/browser/UAT,
+PostgreSQL concurrency and rollback verification, independent security review,
+outstanding build/system checks, and explicit retest of any scenario not
+recorded as successful. AUTH-001 and the documented Django Admin governance
+limitation remain outside this phase.
