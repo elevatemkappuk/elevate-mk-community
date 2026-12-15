@@ -241,15 +241,41 @@ The Angular production build provides TypeScript compilation, Angular template
 compilation, optimized bundle generation and configured bundle/style budget
 checks.
 
-The current known non-blocking warning is:
+The current known non-blocking warnings are:
 
 ```text
-src/app/shared/ui/account-shell/community-account-shell.component.scss
-approximately 5.64 kB against a 4.00 kB anyComponentStyle warning budget
+initial bundle: approximately 599.12 kB against the 512 kB warning budget
+src/app/community-home/community-home-page.component.scss
+approximately 9.02 kB against the 8.50 kB anyComponentStyle warning budget
 ```
 
-It does not fail the build and should not be hidden by changing the budget
+They do not fail the build and should not be hidden by changing the budgets
 without a separate decision.
+
+## Phase 3G.3 validation record
+
+The Community full regression and security-hardening pass completed locally on
+15 December 2026. Application and spec TypeScript compilation passed,
+`npm ls --depth=0` reported a consistent installed dependency tree, and the
+production build succeeded with only the non-blocking budget warnings listed
+above. The final Angular/Vitest run passed **41 test files and 265 tests**.
+
+The initial test run exposed stale test fixtures and assertions following the
+implemented My Events navigation, authentication-epoch invalidation, current
+status copy and protected action contracts. The corrections were limited to
+test setup/assertions; no production business or authorization behavior was
+weakened. The first in-sandbox test attempt also hit Windows `spawn EPERM`
+while esbuild created its worker; the same complete suite passed in the
+approved elevated local execution environment.
+
+The independent OWASP source review completed for this pass. It confirmed the
+central 401 session invalidation remediation and left a low-severity,
+non-blocking recommendation to narrow external URL host/HTTPS policy by field.
+Backend authorization and API-side projection controls were outside this
+frontend review. Browser/runtime verification, deployed-origin cookie
+behavior, protected media delivery, and dependency vulnerability scanning
+remain operational or Phase 9 acceptance activities and are not represented
+as passed by this record.
 
 ## Session and cookie deployment considerations
 
@@ -430,6 +456,25 @@ Inspect CSRF bootstrap, the in-memory `X-CSRFToken` header, credentials,
 
 Inspect the API's `COMMUNITY_FRONTEND_URL` value. It should contain only the
 Community frontend base URL, without a route, fragment or inline comment.
+
+## Phase 3G.4 cross-application acceptance — 2026-12-15
+
+Community validation after the HTTPS-only external-navigation correction
+passed 41 test files and 267 tests, application/specification TypeScript
+checks, and the production Angular build. The build retains existing
+non-blocking budget warnings (initial bundle and the Community Home stylesheet).
+`npm audit --json` reported zero known vulnerabilities.
+
+The Community client uses the backend's session, CSRF, Membership, ownership,
+eligibility, ticket-validity, and available-action decisions. Authenticated
+staging/browser verification remains required for session cookies, owner-scoped
+unpublished Events, QR/PDF delivery, and ticket resend behavior. API-side
+authorization and dependency scanning are recorded in the API repository; the
+API dependency scan remains unverified where no approved scanner was installed.
+Production also requires shared throttle storage, gateway abuse protection,
+HSTS, notification worker/Brevo verification, explicit feature-flag approval,
+and ReportLab/branding asset verification. AUTH-001 remains an accepted risk;
+Django Admin is unchanged.
 
 ## Out of scope
 

@@ -1,0 +1,58 @@
+<div class="event-detail-shell">
+  <app-community-header [authenticated]="true" [signingOut]="signingOut()" (signOut)="signOut()" />
+  <main class="event-detail-main" aria-labelledby="event-detail-title">
+    @if (loading()) { <p class="event-detail-state" role="status">Loading Event details…</p> }
+    @else if (error() === 'server') { <section class="event-detail-state event-detail-error" role="alert"><h1>Event details are temporarily unavailable.</h1><p>The service could not load this Event. Please try again later.</p><button type="button" (click)="retry()">Try again</button><a routerLink="/community/events">Back to Events</a></section> }
+    @else if (error() === 'contract') { <section class="event-detail-state event-detail-error" role="alert"><h1>Event details are temporarily unavailable.</h1><p>This Event response could not be displayed safely. Please try again later.</p><button type="button" (click)="retry()">Try again</button><a routerLink="/community/events">Back to Events</a></section> }
+    @else if (error() === 'authorization') { <section class="event-detail-state event-detail-error" role="alert"><h1>This Event is not available.</h1><p>Your current account session cannot access this Event.</p><button type="button" (click)="retry()">Try again</button><a routerLink="/community/events">Back to Events</a></section> }
+    @else if (error() === 'unavailable') { <section class="event-detail-state event-detail-error" role="alert"><h1>Event details are unavailable.</h1><p>This Event may have been unpublished, cancelled, or removed.</p><button type="button" (click)="retry()">Try again</button><a routerLink="/community/events">Back to Events</a></section> }
+    @else if (event(); as data) {
+      <a class="event-detail-back" routerLink="/community/events">← Back to Events</a>
+      <header class="event-detail-hero">
+        <div class="event-detail-hero-copy"><p class="eyebrow">{{ data.category || 'Elevate MK Event' }}</p><h1 id="event-detail-title">{{ data.name }}</h1><p class="event-detail-summary">{{ data.short_description || 'Join the Elevate MK Community for this Event.' }}</p><div class="event-detail-status" [class.alert]="data.status === 'CANCELLED' || data.status === 'POSTPONED'">{{ data.lifecycle === 'ongoing' ? 'Ongoing' : data.status }}</div></div>
+        @if (activeGalleryMedia(); as cover) { @if (isVideo(cover)) { <video class="event-detail-cover" controls preload="metadata" crossorigin="use-credentials"><source [src]="cover.preview_url" /></video> } @else { <img class="event-detail-cover" crossorigin="use-credentials" [src]="cover.preview_url" [alt]="cover.alt_text || data.name" /> } } @else { <div class="event-detail-cover event-detail-cover-fallback" aria-hidden="true">ELEVATE<br />MK</div> }
+      </header>
+      <section class="event-detail-actions" aria-label="Event actions"><button type="button" [disabled]="!canonicalUrl()" (click)="share()">Share</button><button type="button" [disabled]="!canonicalUrl()" (click)="copyLink()">Copy link</button>@if (canCalendar()) { <button type="button" [disabled]="calendarLoading()" (click)="downloadCalendar()">{{ calendarLoading() ? 'Preparing calendar…' : 'Add to calendar' }}</button> } @if (shareMessage()) { <span role="status">{{ shareMessage() }}</span> }</section>
+      @if (calendarError()) { <p class="event-detail-inline-error" role="alert">The calendar file could not be prepared. Please try again.</p> }
+      <section class="event-detail-facts" aria-label="Event information"><div><strong>Date</strong><span>{{ dateLabel() }}@if (endTimeLabel()) { · {{ timeLabel() }}–{{ endTimeLabel() }} } @else { · {{ timeLabel() }} }</span></div><div><strong>Format</strong><span>{{ data.format === 'ONLINE' ? 'Online' : 'In person' }}</span></div><div><strong>Location</strong><span>{{ data.venue_details?.general_location || data.location_name || (data.format === 'ONLINE' ? 'Online' : 'Location to be confirmed') }}</span></div></section>
+      <div class="event-detail-content">
+        <article class="event-detail-primary"><section class="event-detail-section"><p class="eyebrow">About this Event</p><div class="event-description" [innerHTML]="data.description_html || data.short_description"></div></section>
+          @if (data.agenda?.items?.length) { <section class="event-detail-section" aria-labelledby="agenda-title"><p class="eyebrow">Programme</p><h2 id="agenda-title">Agenda</h2><ol class="agenda-list">@for (item of data.agenda?.items; track item.title + item.start_at) { <li><time [attr.datetime]="item.start_at">{{ agendaTime(item.start_at) }}</time><div><h3>{{ item.title }}</h3>@if (item.description) { <p>{{ item.description }}</p> }@if (item.speakers?.length) { <small>{{ speakerNames(item.speakers) }}</small> }</div></li> }</ol></section> }
+          @if (data.venue_details; as venue) { <section class="event-detail-section" aria-labelledby="venue-title"><p class="eyebrow">Venue</p><h2 id="venue-title">{{ venue.name || venue.space_name || venue.general_location }}</h2><p>{{ venue.address_line_1 }} {{ venue.address_line_2 }}<br />{{ venue.town }} {{ venue.postcode }}</p>@if (venue.accessibility_information) { <p><strong>Accessibility</strong><br />{{ venue.accessibility_information }}</p> }@if (venue.directions) { <p>{{ venue.directions }}</p> }</section> }
+          @if (data.online) { <section class="event-detail-section"><p class="eyebrow">Online access</p><h2>Join online</h2>@if (safeExternalUrl(data.online.joining_url); as joiningUrl) { <a [href]="joiningUrl" target="_blank" rel="noopener noreferrer">Open joining information</a> }@if (data.online.instructions) { <p>{{ data.online.instructions }}</p> }</section> }
+        </article>
+        <aside class="event-detail-secondary">
+          @if (gallery().length > 1) { <section class="event-gallery" aria-labelledby="gallery-title"><p class="eyebrow">Event gallery</p><h2 id="gallery-title">Scenes from Elevate MK</h2>@if (isVideo(activeGalleryMedia())) { <video class="event-gallery-image" controls preload="metadata" crossorigin="use-credentials"><source [src]="activeGalleryMedia()?.preview_url" /></video> } @else { <img class="event-gallery-image" crossorigin="use-credentials" [src]="activeGalleryMedia()?.preview_url" [alt]="activeGalleryMedia()?.alt_text || data.name" /> } <div class="event-gallery-controls">@for (media of gallery(); track media.public_id; let index = $index) { <button type="button" [class.active]="galleryIndex() === index" [attr.aria-label]="'Show image ' + (index + 1)" (click)="selectGallery(index)">{{ index + 1 }}</button> }</div></section> }
+          @if (data.speakers?.length) { <section class="event-detail-section"><p class="eyebrow">Speakers</p><h2>People to hear from</h2><div class="related-list">@for (speaker of data.speakers ?? []; track speaker.public_id) { <a [routerLink]="['/community/speakers', speaker.public_id]"><strong>{{ speaker.display_name }}</strong><small>{{ speaker.professional_headline || speaker.job_title }}</small></a> }</div></section> }
+          @if (data.sponsors?.length) { <section class="event-detail-section"><p class="eyebrow">Partners</p><h2>With thanks</h2><div class="related-list">@for (sponsor of data.sponsors ?? []; track sponsor.public_id) { <a [routerLink]="['/community/sponsors', sponsor.public_id]"><strong>{{ sponsor.display_name }}</strong><small>Event partner</small></a> }</div></section> }
+          @if (data.series; as series) { <section class="event-detail-section"><p class="eyebrow">Event Series</p><h2>{{ series.title }}</h2><a class="text-link" [routerLink]="['/community/event-series', series.public_id]">View this Series</a></section> }
+        </aside>
+      </div>
+    }
+      @if (event()) {
+      <section class="event-participation" aria-labelledby="participation-title">
+        <div class="event-participation-heading"><div><p class="eyebrow">Your participation</p><h2 id="participation-title">{{ participationLoading() ? 'Checking registration' : (participation() ? participationLabel(participation()!.participation_state) : 'Registration') }}</h2></div>@if (participation(); as state) { <span class="event-participation-availability">{{ availabilityLabel(state.registration.availability) }}</span> }</div>
+        @if (participationLoading()) { <p class="event-participation-message" role="status">Checking your registration statusâ€¦</p> }
+        @else if (participationError()) { <div class="event-participation-error" role="alert"><p>{{ joinErrorMessage() }}</p></div> }
+        @else if (participation(); as state) {
+          @if (state.participation; as record) {
+            <div class="event-participation-details">
+              <p class="event-participation-status">@if (record.ticket; as ticket) { @let ticketState = ticketStatus(ticket, record); <span class="event-status-badge community-status-badge" [class.community-status-badge--valid]="ticketState.tone === 'valid'" [class.community-status-badge--warning]="ticketState.tone === 'warning'" [class.community-status-badge--invalid]="ticketState.tone === 'invalid'" [class.community-status-badge--expired]="ticketState.tone === 'expired'">Ticket: {{ ticketState.label }}</span> }</p>
+              @if (requiresReconfirmation(record)) { <p class="event-reconfirmation" role="status">Please reconfirm by {{ reconfirmationDeadline() }}.</p> }
+              @if (state.actions.can_reconfirm) { <button class="event-participation-action community-secondary-action" type="button" (click)="reconfirmParticipation()" [disabled]="participationSubmitting()">{{ participationSubmitting() ? 'Reconfirming…' : 'Reconfirm' }}</button> }
+              @if (state.actions.can_cancel) { <button class="event-participation-action event-participation-action--destructive community-secondary-action" type="button" (click)="cancelPrompt()" [disabled]="participationSubmitting()">Cancel Registration</button> }
+              @if (state.actions.can_rejoin) { <button class="event-participation-action community-secondary-action" type="button" (click)="rejoinParticipation()" [disabled]="participationSubmitting()">{{ participationSubmitting() ? 'Rejoining…' : 'Rejoin' }}</button> }
+              @if (state.actions.can_view_ticket) { <a class="event-ticket-link community-secondary-action" [routerLink]="['/community/events', event()?.public_id, 'ticket']">View Ticket</a> }
+            </div>
+          } @else if (state.actions.can_join) {
+            <div class="event-join-row"><p>Reserve your place in one click.</p><button type="button" (click)="joinEvent()" [disabled]="participationSubmitting()">{{ participationSubmitting() ? 'Registeringâ€¦' : 'Join Event' }}</button></div>
+          } @else {
+            <p class="event-participation-message">{{ availabilityMessage(state.registration.availability, event()?.status) }}</p>
+          }
+          @if (participationMessage()) { <p class="event-participation-success" role="status">{{ participationMessage() }}</p> }
+          @if (confirmingCancel()) { <div class="event-confirmation" role="dialog" aria-modal="true" aria-labelledby="cancel-registration-title"><h3 id="cancel-registration-title">Cancel registration?</h3><p>This will invalidate your ticket and release your reserved place.</p><button type="button" (click)="cancelParticipation()" [disabled]="participationSubmitting()">Confirm cancellation</button><button type="button" (click)="dismissCancel()" [disabled]="participationSubmitting()">Keep registration</button></div> }
+        }
+      </section>
+      }
+  </main>
+</div>

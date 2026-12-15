@@ -4,8 +4,14 @@ import { catchError, map, of } from 'rxjs';
 
 import { CommunityAuthService } from '../../api/community-auth.service';
 
-export const communityAuthGuard: CanActivateFn = () => {
+export const communityAuthGuard: CanActivateFn = (_route, state) => {
   const auth = inject(CommunityAuthService);
   const router = inject(Router);
-  return auth.loadCurrentUser().pipe(map((user) => user ? true : router.parseUrl('/join')), catchError(() => of(router.parseUrl('/join'))));
+  const returnUrl = safeCommunityReturnUrl(state.url);
+  return auth.loadCurrentUser().pipe(map((user) => user ? true : router.createUrlTree(['/sign-in'], { queryParams: { returnUrl } })), catchError(() => of(router.createUrlTree(['/sign-in'], { queryParams: { returnUrl } }))));
 };
+
+export function safeCommunityReturnUrl(value: string | null | undefined): string {
+  if (!value || !value.startsWith('/community/') || value.startsWith('//') || value.includes('://')) return '/community';
+  return value;
+}

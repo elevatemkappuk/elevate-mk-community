@@ -63,6 +63,18 @@ describe('CommunityProfileEditPageComponent', () => {
     expect(element.textContent).not.toContain('Mobile');
   });
 
+  it('uses the Profile design system for the edit page structure and actions', () => {
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('a.back-profile-link[href="/community/profile"]')).not.toBeNull();
+    expect(element.querySelector('#edit-profile-title')?.textContent).toContain('Edit profile');
+    expect(element.querySelectorAll('fieldset.profile-form-card').length).toBe(6);
+    expect(element.querySelector('.form-actions .primary-action')).not.toBeNull();
+    expect(element.querySelector('.photo-section app-profile-avatar .profile-avatar--placeholder')).not.toBeNull();
+    expect(element.querySelector('.selections-card')).not.toBeNull();
+    expect(element.querySelectorAll('.selections-card app-multi-select').length).toBe(2);
+    expect(element.querySelector('.selections-card .selected-chip .remove-chip')).not.toBeNull();
+  });
+
   it('constructs the documented replacement payload and can clear selections', () => {
     const component = fixture.componentInstance;
     component.toggleSelection('skills', 'strategy');

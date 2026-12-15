@@ -8,6 +8,8 @@ import { CommunityDirectoryProfilePageComponent } from './community-directory/co
 import { SignInPageComponent } from './sign-in-page/sign-in-page.component';
 import { CommunityEmailChangeVerifyPageComponent } from './community-email-change-verify/community-email-change-verify-page.component';
 import { routes } from './app.routes';
+import { CommunityEventsPageComponent } from './community-events/community-events-page.component';
+import { CommunityEventDetailPageComponent } from './community-events/community-event-detail-page.component';
 
 describe('Community routes', () => {
   it('keeps Join and exposes the dedicated success route', () => {
@@ -18,6 +20,14 @@ describe('Community routes', () => {
   });
 
   it('exposes activation and guarded Community routes', async () => {
+    expect(routes.find((route) => route.path === 'home')?.redirectTo).toBe('community');
+    expect(routes.find((route) => route.path === 'community/events')?.component).toBe(CommunityEventsPageComponent);
+    expect(routes.find((route) => route.path === 'community/events')?.canActivate?.length).toBe(1);
+    expect(routes.find((route) => route.path === 'community/events/:eventId')?.component).toBe(CommunityEventDetailPageComponent);
+    expect(routes.find((route) => route.path === 'community/events/:eventId')?.canActivate?.length).toBe(1);
+    expect(routes.find((route) => route.path === 'community/event-series/:resourceId')?.canActivate?.length).toBe(1);
+    expect(routes.find((route) => route.path === 'community/speakers/:resourceId')?.canActivate?.length).toBe(1);
+    expect(routes.find((route) => route.path === 'community/sponsors/:resourceId')?.canActivate?.length).toBe(1);
     expect(routes.find((route) => route.path === 'activate/:invitationId/:token')?.component).toBe(ActivatePageComponent);
     expect(routes.find((route) => route.path === 'community/account/verify-email/:requestId/:token')?.component).toBe(CommunityEmailChangeVerifyPageComponent);
     expect(routes.find((route) => route.path === 'community/account/verify-email/:requestId/:token')?.canActivate).toBeUndefined();

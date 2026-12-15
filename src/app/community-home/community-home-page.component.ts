@@ -1,17 +1,19 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { Subscription } from 'rxjs';
 import { Router, RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 
 import { CommunityApiError, CommunityAuthService, CommunityUser } from '../api/community-auth.service';
-import { CommunityApiService, CommunityPost, ConnectionRequestRecord } from '../api/community-api.service';
+import { CommunityApiService, CommunityEvent, CommunityPost, ConnectionRequestRecord } from '../api/community-api.service';
 import { CommunityProfileResponse, CommunityProfileService } from '../api/community-profile.service';
 import { CommunityHeaderComponent } from '../shared/ui/community-header/community-header.component';
 import { CommunityConnectionCardComponent } from '../community-directory/community-connection-card.component';
 import { ProfileAvatarComponent } from '../shared/ui/profile-avatar/profile-avatar.component';
 import { CommunityPostCardComponent } from '../community-feed/community-post-card.component';
+import { CommunityNextEventCardComponent } from '../community-events/community-next-event-card.component';
 
-@Component({ selector: 'app-community-home-page', imports: [CommunityHeaderComponent, CommunityConnectionCardComponent, CommunityPostCardComponent, ProfileAvatarComponent, RouterLink], templateUrl: './community-home-page.component.html', styleUrl: './community-home-page.component.scss', changeDetection: ChangeDetectionStrategy.OnPush })
-export class CommunityHomePageComponent implements OnInit {
+@Component({ selector: 'app-community-home-page', imports: [CommunityHeaderComponent, CommunityConnectionCardComponent, CommunityPostCardComponent, CommunityNextEventCardComponent, ProfileAvatarComponent, RouterLink], templateUrl: './community-home-page.component.html', styleUrl: './community-home-page.component.scss', changeDetection: ChangeDetectionStrategy.OnPush })
+export class CommunityHomePageComponent implements OnInit, OnDestroy {
   private readonly auth = inject(CommunityAuthService);
   private readonly api = inject(CommunityApiService);
   private readonly profileService = inject(CommunityProfileService);
@@ -29,15 +31,22 @@ export class CommunityHomePageComponent implements OnInit {
   readonly communityPosts = signal<CommunityPost[]>([]);
   readonly communityPostsLoading = signal(true);
   readonly communityPostsError = signal(false);
+  readonly nextEvent = signal<CommunityEvent | null>(null);
+  readonly nextEventLoading = signal(true);
+  readonly nextEventError = signal(false);
+  private authEpochSubscription?: Subscription;
 
   ngOnInit(): void {
+    this.authEpochSubscription = this.auth.authenticationEpoch$.subscribe(() => { this.nextEvent.set(null); this.nextEventLoading.set(false); this.nextEventError.set(true); });
     this.user.set(this.auth.currentUser());
     this.loadProfile();
     this.loadRequests();
     this.loadCommunityPosts();
+    this.loadNextEvent();
   }
+  ngOnDestroy(): void { this.authEpochSubscription?.unsubscribe(); }
 
-  signOut(): void { if (this.signingOut()) return; this.signingOut.set(true); this.auth.logout().subscribe({ next: () => this.router.navigateByUrl('/join'), error: () => this.signingOut.set(false) }); }
+  signOut(): void { if (this.signingOut()) return; this.nextEvent.set(null); this.signingOut.set(true); this.auth.logout().subscribe({ next: () => this.router.navigateByUrl('/join'), error: () => this.signingOut.set(false) }); }
 
   accept(connectionId: string): void { this.mutate(connectionId, 'accept'); }
   decline(connectionId: string): void { this.mutate(connectionId, 'decline'); }
@@ -51,6 +60,7 @@ export class CommunityHomePageComponent implements OnInit {
 
   retryProfile(): void { this.loadProfile(); }
   retryCommunityPosts(): void { this.loadCommunityPosts(); }
+  retryNextEvent(): void { this.loadNextEvent(); }
 
   isProfileIncomplete(profile: CommunityProfileResponse): boolean {
     return Object.values(profile.completion).some((complete) => !complete);
@@ -72,6 +82,10 @@ export class CommunityHomePageComponent implements OnInit {
 
   profileCompletionPercent(profile: CommunityProfileResponse): number {
     return Math.round((this.completedProfileCount(profile) / 5) * 100);
+  }
+
+  heroImageUrl(): string | null {
+    return this.nextEvent()?.media?.find((media) => !!media.preview_url)?.preview_url ?? null;
   }
 
   private loadProfile(): void {
@@ -106,6 +120,16 @@ export class CommunityHomePageComponent implements OnInit {
     this.api.getCommunityPosts({ page: 1 }).subscribe({
       next: (response) => { this.communityPosts.set(response.results.slice(0, 3)); this.communityPostsLoading.set(false); },
       error: () => { this.communityPosts.set([]); this.communityPostsLoading.set(false); this.communityPostsError.set(true); },
+    });
+  }
+
+  private loadNextEvent(): void {
+    const epoch = this.auth.getAuthenticationEpoch();
+    this.nextEventLoading.set(true);
+    this.nextEventError.set(false);
+    this.api.getEvents({ next_event: true }).subscribe({
+      next: (response) => { if (epoch !== this.auth.getAuthenticationEpoch() || !this.auth.currentUser()) return; this.nextEvent.set(response.results[0] ?? null); this.nextEventLoading.set(false); },
+      error: (error: CommunityApiError) => { if (error.status === 401) this.auth.clearCurrentUser(); if (epoch !== this.auth.getAuthenticationEpoch()) return; this.nextEvent.set(null); this.nextEventLoading.set(false); this.nextEventError.set(true); },
     });
   }
 

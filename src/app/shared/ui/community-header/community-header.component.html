@@ -4,13 +4,22 @@
   </a>
   @if (authenticated()) {
     <nav class="authenticated-nav" aria-label="Community navigation">
-      <a routerLink="/community" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" [attr.aria-current]="(homeLink.isActive ? 'page' : null)" #homeLink="routerLinkActive">Home</a>
-      <a routerLink="/community/community" routerLinkActive="active" [attr.aria-current]="(communityLink.isActive ? 'page' : null)" #communityLink="routerLinkActive">Community</a>
+      <a routerLink="/community" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" [attr.aria-current]="(communityLink.isActive ? 'page' : null)" #communityLink="routerLinkActive">Community</a>
+      <a routerLink="/community/events" routerLinkActive="active" [attr.aria-current]="(eventsLink.isActive ? 'page' : null)" #eventsLink="routerLinkActive">Events</a>
+      <a routerLink="/community/my-events" routerLinkActive="active" [attr.aria-current]="(myEventsLink.isActive ? 'page' : null)" #myEventsLink="routerLinkActive">My Events</a>
       <a routerLink="/community/directory" routerLinkActive="active">Connect</a>
-      <a routerLink="/community/profile" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">My Profile</a>
-      <button type="button" [disabled]="signingOut()" (click)="signOut.emit()">
-        {{ signingOut() ? 'Signing out…' : 'Sign out' }}
-      </button>
+      <div class="profile-menu" [class.is-open]="profileMenuOpen()">
+        <button class="profile-menu-trigger" type="button" aria-haspopup="menu" [attr.aria-expanded]="profileMenuOpen()" (click)="toggleProfileMenu()">My Profile <span aria-hidden="true">⌄</span></button>
+        @if (profileMenuOpen()) {
+          <div class="profile-menu-panel" role="menu" aria-label="Profile menu">
+            <a role="menuitem" routerLink="/community/profile" (click)="closeProfileMenu()">My Profile</a>
+            <a role="menuitem" routerLink="/community/account" (click)="closeProfileMenu()">Account &amp; Preferences</a>
+            <button role="menuitem" type="button" [disabled]="signingOut()" (click)="closeProfileMenu(); signOut.emit()">
+              {{ signingOut() ? 'Signing out…' : 'Sign out' }}
+            </button>
+          </div>
+        }
+      </div>
     </nav>
   } @else if (showSignIn()) {
     <a class="sign-in-button" routerLink="/sign-in" aria-label="Sign in to your Elevate MK account">

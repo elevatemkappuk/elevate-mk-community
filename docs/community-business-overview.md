@@ -341,6 +341,44 @@ or Connections-only audiences, flat replies, member reporting and bounded
 staff moderation. It deliberately does not include social-media engagement,
 ranking, media, messaging or Events.
 
+## Functional gap assessment checkpoint
+
+The completed read-only comparison with the Community landing mockup confirms
+that authenticated access, member profiles, Account & Preferences, directory
+and Connections, Community Feed asks/offers, and Event discovery/content are
+existing capabilities. The Profile, Edit Profile, Account & Preferences and
+shared design-system improvements are preserved as completed work.
+
+The mockup also represents functionality that is only partial or missing:
+landing-page aggregation beyond the current limited preview, cross-domain
+global search, consumer Event Participation, Saved Events, attendee
+visibility, ticketing, payments/refunds, waiting lists, attendance/QR
+check-in, Event networking, direct messaging, notifications/reminders,
+personalized recommendations, member-facing business management and partner
+advertising placements. Backend or CRM domain records and staff workflows do
+not make these member-facing capabilities available.
+
+Event promotional previews must remain distinct from future member offers and
+partner advertising. A promotional preview is a sanitized, audience-authorized
+Event representation intended for future guests, Mobile or a Public website;
+it is not Featured designation. Member offers and partner advertising need
+separate approved requirements, moderation, privacy, commercial and
+attribution rules. None is approved by this assessment.
+
+The unified Community homepage redesign and Mobile development are temporarily
+deferred. Proposed future sequencing is Phase 2/2.12 hardening, shared Event
+Participation, ticketing/payments/waiting lists, attendance and QR check-in,
+communications/reminders, Event networking, member business workflows,
+privacy-aware global search, and separately governed promotional capabilities.
+This is planning guidance only; it does not authorize Event Participation or
+any other future implementation.
+
+Remaining Phase 2 requirements include authenticated runtime verification of
+Event detail and related resources, authorization and failure-state behavior,
+protected media, canonical sharing/origin behavior, migration parity and
+cross-repository documentation consistency. Automated tests and browser
+acceptance remain deferred under the project testing policy.
+
 ## Current business capability summary
 
 | Capability | Current status |

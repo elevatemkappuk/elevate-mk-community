@@ -24,13 +24,14 @@ describe('CommunityHeaderComponent', () => {
     fixture.detectChanges();
   });
 
-  it('places Community and Connect between Home and My Profile for authenticated members', () => {
+  it('keeps Community, Events and Connect in the primary navigation with profile actions grouped', () => {
     const links = [...fixture.nativeElement.querySelectorAll('.authenticated-nav a')] as HTMLAnchorElement[];
-    expect(links.map((link) => link.textContent?.trim())).toEqual(['Home', 'Community', 'Connect', 'My Profile']);
-    expect(links[1].getAttribute('href')).toBe('/community/community');
+    expect(links.map((link) => link.textContent?.trim())).toEqual(['Community', 'Events', 'My Events', 'Connect']);
+    expect(links[0].getAttribute('href')).toBe('/community');
+    expect(fixture.nativeElement.querySelector('.profile-menu-trigger')).not.toBeNull();
   });
 
-  it('marks Home active only for the exact Community route', async () => {
+  it('marks Community active only for the exact landing route', async () => {
     const router = TestBed.inject(Router);
     await router.navigateByUrl('/community');
     fixture.detectChanges();
@@ -44,12 +45,13 @@ describe('CommunityHeaderComponent', () => {
     expect(home.getAttribute('aria-current')).toBeNull();
   });
 
-  it('marks Community active on the Community page', async () => {
-    const router = TestBed.inject(Router);
-    await router.navigateByUrl('/community/community');
+  it('opens an accessible profile menu with account actions', () => {
+    const trigger = fixture.nativeElement.querySelector('.profile-menu-trigger') as HTMLButtonElement;
+    expect(trigger.getAttribute('aria-expanded')).toBe('false');
+    trigger.click();
     fixture.detectChanges();
-    const link = fixture.nativeElement.querySelector('a[href="/community/community"]') as HTMLAnchorElement;
-    expect(link.classList.contains('active')).toBe(true);
-    expect(link.getAttribute('aria-current')).toBe('page');
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    expect(fixture.nativeElement.querySelector('.profile-menu-panel a[href="/community/profile"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.profile-menu-panel a[href="/community/account"]')).not.toBeNull();
   });
 });

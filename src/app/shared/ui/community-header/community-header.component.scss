@@ -53,6 +53,14 @@
   gap: clamp(1rem, 2vw, 2rem);
 }
 
+.profile-menu { position: relative; }
+.profile-menu-trigger { border: 0; border-radius: var(--elevate-radius-pill); padding: .55rem .8rem; background: var(--elevate-page); color: var(--elevate-black); font: inherit; font-size: .82rem; font-weight: 800; cursor: pointer; }
+.profile-menu-trigger span { margin-left: .3rem; font-size: .9em; }
+.profile-menu-panel { position: absolute; z-index: 30; top: calc(100% + .55rem); right: 0; min-width: 13rem; border: 1px solid var(--elevate-border); border-radius: var(--elevate-radius-card); padding: .4rem; background: var(--elevate-surface); box-shadow: var(--elevate-shadow-card); }
+.profile-menu-panel a, .profile-menu-panel button { display: block; width: 100%; border: 0; border-radius: .65rem; padding: .7rem .75rem; background: transparent; color: var(--elevate-black); font: inherit; font-size: .78rem; font-weight: 750; text-align: left; text-decoration: none; cursor: pointer; }
+.profile-menu-panel a:hover, .profile-menu-panel button:hover:not(:disabled) { background: var(--elevate-gold-soft); }
+.profile-menu-panel a:focus-visible, .profile-menu-panel button:focus-visible, .profile-menu-trigger:focus-visible { outline: 3px solid var(--elevate-focus); outline-offset: 2px; }
+
 .authenticated-nav a,
 .authenticated-nav button {
   border: 0;

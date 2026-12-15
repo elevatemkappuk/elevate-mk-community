@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 
 @Component({
@@ -14,4 +14,8 @@ export class CommunityHeaderComponent {
   readonly authenticated = input(false);
   readonly signingOut = input(false);
   readonly signOut = output<void>();
+  readonly profileMenuOpen = signal(false);
+
+  toggleProfileMenu(): void { this.profileMenuOpen.update((open) => !open); }
+  closeProfileMenu(): void { this.profileMenuOpen.set(false); }
 }
