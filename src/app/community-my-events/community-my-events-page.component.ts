@@ -5,6 +5,7 @@ import { Subscription } from 'rxjs';
 import { CommunityApiService, CommunityMyEventItem, CommunityMyEventsCategory } from '../api/community-api.service';
 import { CommunityApiError, CommunityAuthService } from '../api/community-auth.service';
 import { CommunityHeaderComponent } from '../shared/ui/community-header/community-header.component';
+import { communityTicketStatus, CommunityTicketStatus } from '../shared/ui/community-ticket-status';
 
 @Component({
   selector: 'app-community-my-events-page',
@@ -82,11 +83,12 @@ export class CommunityMyEventsPageComponent implements OnInit, OnDestroy {
   pageCount(): number { return Math.max(1, Math.ceil(this.count() / this.pageSize())); }
   dateLabel(item: CommunityMyEventItem): string { return new Intl.DateTimeFormat(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: item.event.timezone }).format(new Date(item.event.start_at)); }
   timeLabel(item: CommunityMyEventItem): string { return new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', timeZone: item.event.timezone }).format(new Date(item.event.start_at)); }
-  ticketLabel(status: string, effectiveValid = false): string { if (effectiveValid) return 'Valid'; return ({ VALID: 'Valid', ISSUED: 'Issued', REVOKED: 'Revoked', EXPIRED: 'Expired', REPLACED: 'Replaced', INVALIDATED: 'Invalidated' } as Record<string, string>)[status] ?? status.toLowerCase().replace(/_/g, ' ').replace(/\b\w/g, (character) => character.toUpperCase()); }
+  ticketStatus(item: CommunityMyEventItem): CommunityTicketStatus { const ticket = item.participation?.ticket; return communityTicketStatus({ status: ticket?.status ?? '', effectiveValid: ticket?.effective_valid === true, reconfirmationRequired: item.participation?.reconfirmation_required, registrationLifecycle: item.participation?.registration_lifecycle ?? item.participation_state, eventStatus: item.event.status }); }
   participationLabel(state: string): string { return ({ CONFIRMED: 'Going', PENDING_RECONFIRMATION: 'Reconfirmation required', CANCELLED: 'Cancelled', EXPIRED: 'Expired' } as Record<string, string>)[state] ?? 'Participation recorded'; }
   availabilityLabel(value: string): string { return ({ DISABLED: 'Registration unavailable', NOT_CONFIGURED: 'External registration', EVENT_UNAVAILABLE: 'Event unavailable', PAUSED: 'Registration paused', CLOSED: 'Registration closed', FULL: 'Event full' } as Record<string, string>)[value] ?? ''; }
   isStaffCreated(item: CommunityMyEventItem): boolean { return item.participation?.registration_method === 'STAFF'; }
   isCancelledEvent(item: CommunityMyEventItem): boolean { return item.event.status === 'CANCELLED'; }
+  requiresReconfirmation(item: CommunityMyEventItem): boolean { return item.event.status !== 'CANCELLED' && item.participation?.reconfirmation_required === true; }
   reconfirmationDeadline(item: CommunityMyEventItem): string { const deadline = item.participation?.reconfirmation_deadline; return deadline ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: item.event.timezone }).format(new Date(deadline)) : ''; }
   cancelPrompt(publicId: string): void { if (!this.actionBusy() && this.events().find((item) => item.event.public_id === publicId)?.actions.can_cancel) this.confirmingCancel.set(publicId); }
   dismissCancel(): void { if (!this.actionBusy()) this.confirmingCancel.set(null); }

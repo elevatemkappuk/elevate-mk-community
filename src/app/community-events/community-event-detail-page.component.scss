@@ -45,7 +45,7 @@
 .event-participation { display: grid; gap: 1rem; margin: 0 0 2rem; padding: clamp(1.25rem, 3vw, 2rem); border: 1px solid var(--elevate-border); border-radius: 1rem; background: var(--elevate-surface); }
 .event-participation-heading { display: flex; justify-content: space-between; gap: 1rem; align-items: start; }
 .event-participation h2 { margin: .35rem 0 0; font-size: clamp(1.6rem, 3vw, 2.5rem); letter-spacing: -.05em; }
-.event-participation-availability, .event-status-badge { display: inline-flex; width: fit-content; border-radius: 999px; padding: .35rem .65rem; background: var(--elevate-gold); color: var(--elevate-black); font-size: .72rem; font-weight: 900; }
+.event-participation-availability { display: inline-flex; width: fit-content; border-radius: 999px; padding: .35rem .65rem; background: var(--elevate-gold); color: var(--elevate-black); font-size: .72rem; font-weight: 900; }
 .event-participation-message, .event-participation-details p, .event-join-row p { margin: 0; color: var(--elevate-muted); line-height: 1.5; }
 .event-participation-details { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; }
 .event-participation-status { display: contents; }

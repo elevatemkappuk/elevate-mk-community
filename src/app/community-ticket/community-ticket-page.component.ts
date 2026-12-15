@@ -5,6 +5,7 @@ import { Subscription, forkJoin } from 'rxjs';
 import { CommunityApiService, CommunityParticipationActions, CommunityTicketProjection } from '../api/community-api.service';
 import { CommunityApiError, CommunityAuthService } from '../api/community-auth.service';
 import { CommunityHeaderComponent } from '../shared/ui/community-header/community-header.component';
+import { communityTicketStatus, CommunityTicketStatus } from '../shared/ui/community-ticket-status';
 
 type TicketError = 'authorization' | 'unavailable' | 'rate_limited' | 'network' | 'server' | 'stale' | 'expired';
 
@@ -63,10 +64,10 @@ export class CommunityTicketPageComponent implements OnInit, OnDestroy {
 
   dateLabel(): string { const event = this.ticket()?.event; return event ? new Intl.DateTimeFormat(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: event.timezone }).format(new Date(event.start_at)) : ''; }
   timeLabel(): string { const event = this.ticket()?.event; return event ? new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', timeZone: event.timezone }).format(new Date(event.start_at)) : ''; }
-  ticketStatus(): string { const current = this.ticket(); if (current?.ticket.effective_valid) return 'Valid'; const status = current?.ticket.status ?? ''; return ({ VALID: 'Valid', ISSUED: 'Issued', REVOKED: 'Revoked', EXPIRED: 'Expired', REPLACED: 'Replaced', INVALIDATED: 'Invalidated' } as Record<string, string>)[status] ?? status.toLowerCase().replace(/_/g, ' ').replace(/\b\w/g, (character) => character.toUpperCase()); }
+  ticketStatus(): CommunityTicketStatus { const current = this.ticket(); return communityTicketStatus({ status: current?.ticket.status ?? '', effectiveValid: current?.ticket.effective_valid === true, reconfirmationRequired: current?.participation.reconfirmation_required, registrationLifecycle: current?.participation.registration_lifecycle, eventStatus: current?.event.status }); }
   resendErrorMessage(): string { return ({ authorization: 'Your Community session cannot access this ticket.', unavailable: 'This ticket is no longer available.', rate_limited: 'Ticket delivery was requested recently. Please try again later.', stale: 'This participation changed elsewhere. Refresh to review the latest status.', expired: 'This reconfirmation deadline has passed. Refresh to review the latest status.', network: 'The ticket action could not be completed. Check your connection and try again.', server: 'The ticket service is temporarily unavailable. Please try again later.' } as Record<TicketError, string>)[this.error() ?? 'server']; }
   isActionable(): boolean { return Boolean(this.ticket()?.ticket.effective_valid && this.actions()?.can_view_ticket); }
-  reconfirmationRequired(): boolean { return this.ticket()?.participation.reconfirmation_required ?? false; }
+  reconfirmationRequired(): boolean { const current = this.ticket(); return current?.event.status !== 'CANCELLED' && (current?.participation.reconfirmation_required ?? false); }
   reconfirmationDeadline(): string { const value = this.ticket()?.participation.reconfirmation_deadline; const event = this.ticket()?.event; return value && event ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: event.timezone }).format(new Date(value)) : ''; }
   cancelPrompt(): void { if (!this.actionBusy() && this.actions()?.can_cancel) this.confirmingCancel.set(true); }
   dismissCancel(): void { if (!this.actionBusy()) this.confirmingCancel.set(false); }

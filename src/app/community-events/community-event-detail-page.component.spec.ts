@@ -116,6 +116,7 @@ describe('CommunityEventDetailPageComponent', () => {
     expect(component.participation()?.participation_state).toBe('CONFIRMED');
     expect(fixture.nativeElement.textContent).toContain('Going');
     expect(fixture.nativeElement.textContent).toContain('Ticket: Valid');
+    expect(fixture.nativeElement.querySelector('.community-status-badge--valid')).not.toBeNull();
     expect((fixture.nativeElement.textContent.match(/Going/g) ?? []).length).toBe(1);
     expect(fixture.nativeElement.querySelector('.event-ticket-link')?.classList.contains('community-secondary-action')).toBe(true);
     expect(fixture.nativeElement.textContent).toContain('handled separately');

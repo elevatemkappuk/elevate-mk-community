@@ -50,6 +50,7 @@ describe('CommunityMyEventsPageComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Community Event');
     expect(fixture.nativeElement.textContent).toContain('Registered by Elevate MK');
     expect(fixture.nativeElement.textContent).toContain('Ticket: Valid');
+    expect(fixture.nativeElement.querySelector('.community-status-badge--valid')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('.my-event-ticket-link')?.classList.contains('community-secondary-action')).toBe(true);
   });
 

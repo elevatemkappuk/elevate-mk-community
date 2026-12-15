@@ -37,8 +37,8 @@
         @else if (participation(); as state) {
           @if (state.participation; as record) {
             <div class="event-participation-details">
-              <p class="event-participation-status">@if (record.ticket; as ticket) { <span class="event-status-badge">Ticket: {{ ticketLabel(ticket.status, ticket.effective_valid) }}</span> }</p>
-              @if (record.reconfirmation_required) { <p class="event-reconfirmation" role="status">Please reconfirm by {{ reconfirmationDeadline() }}.</p> }
+              <p class="event-participation-status">@if (record.ticket; as ticket) { @let ticketState = ticketStatus(ticket, record); <span class="event-status-badge community-status-badge" [class.community-status-badge--valid]="ticketState.tone === 'valid'" [class.community-status-badge--warning]="ticketState.tone === 'warning'" [class.community-status-badge--invalid]="ticketState.tone === 'invalid'" [class.community-status-badge--expired]="ticketState.tone === 'expired'">Ticket: {{ ticketState.label }}</span> }</p>
+              @if (requiresReconfirmation(record)) { <p class="event-reconfirmation" role="status">Please reconfirm by {{ reconfirmationDeadline() }}.</p> }
               @if (state.actions.can_reconfirm) { <button class="event-participation-action community-secondary-action" type="button" (click)="reconfirmParticipation()" [disabled]="participationSubmitting()">{{ participationSubmitting() ? 'Reconfirming…' : 'Reconfirm' }}</button> }
               @if (state.actions.can_cancel) { <button class="event-participation-action event-participation-action--destructive community-secondary-action" type="button" (click)="cancelPrompt()" [disabled]="participationSubmitting()">Cancel Registration</button> }
               @if (state.actions.can_rejoin) { <button class="event-participation-action community-secondary-action" type="button" (click)="rejoinParticipation()" [disabled]="participationSubmitting()">{{ participationSubmitting() ? 'Rejoining…' : 'Rejoin' }}</button> }

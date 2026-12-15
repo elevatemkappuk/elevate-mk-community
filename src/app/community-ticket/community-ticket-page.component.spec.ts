@@ -44,6 +44,7 @@ describe('CommunityTicketPageComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Community Event');
     expect(fixture.nativeElement.querySelector('img[alt*="Secure QR"]')).not.toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Valid');
+    expect(fixture.nativeElement.querySelector('.community-status-badge--valid')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('.ticket-actions .community-primary-action')).not.toBeNull();
   });
 
