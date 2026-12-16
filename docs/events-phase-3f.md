@@ -1,5 +1,9 @@
 # Community Events Phase 3F Contract
 
+The subsequent approved attendee-discovery scope is documented in
+[events-phase-3h.md](events-phase-3h.md). It does not change the Phase 3F
+personal participation or ticket contract.
+
 Status: **Approved requirements / Community Phase 3F.16 UI implemented in source; runtime acceptance unverified.**
 The API repository's [Phase 3F architecture document](../../elevate-mk-api/docs/EVENTS_PHASE_3F.md)
 is authoritative for domain, authorization, lifecycle, ticket, notification

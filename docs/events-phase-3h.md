@@ -1,0 +1,48 @@
+# Events Phase 3H - Community Attendee Discovery
+
+Status: **Approved requirements; Community implementation not started.** The
+API contract in [EVENTS_PHASE_3H](../../elevate-mk-api/docs/EVENTS_PHASE_3H.md)
+is authoritative.
+
+## Approved member experience
+
+Active Community members may view attendee discovery without registering for
+the Event. Event detail will display the backend-authoritative confirmed
+attendee count and a preview of visible attendee avatars. A dedicated attendee
+page will provide alphabetical, paginated search by permitted name, job title
+and company fields.
+
+The Community UI must use Event `public_id` UUIDs and Community-session-only
+authentication. It must never use or expose internal numeric identifiers,
+contact details, ticket credentials or CRM metadata.
+
+## Privacy behavior
+
+An identity is shown only when both directory visibility and attendance
+visibility are enabled, the member's global/per-Event preferences permit it,
+and no CRM Admin restriction applies. Counts are independent of individual
+consent and include confirmed native attendees whose identities are hidden.
+
+Staff-created native registrations follow the same privacy rules; eligible
+non-members may contribute to counts while remaining anonymous.
+
+Pending reconfirmations, cancelled/expired registrations, external/Eventbrite
+participation and cancelled Events are excluded. Past Events remain available
+without implying verified physical attendance.
+
+Event discovery is enabled by default, and native registration being disabled
+does not remove otherwise eligible attendee discovery. No independent feature
+flag is planned.
+
+## UI and security boundaries
+
+The frontend must consume backend projections for counts, visible profiles,
+search results, pagination and authorization outcomes. It must not reproduce
+eligibility or privacy rules locally. Protected responses must use the API's
+private/no-store and throttled session boundary. Late responses must not
+repopulate data after logout or loss of Community eligibility.
+
+This phase does not implement UI or API functionality. Phase 3F personal
+participation and ticket behavior remains unchanged. Mobile, check-in and
+verified attendance remain outside scope. AUTH-001 remains an accepted risk
+and Django Admin remains unchanged.
