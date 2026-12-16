@@ -189,11 +189,191 @@ export interface DirectoryQuery {
   page_size?: number;
 }
 
+export type CommunityEventLifecycle = 'upcoming' | 'ongoing' | 'past' | 'all';
+export type CommunityEventFormat = 'IN_PERSON' | 'ONLINE';
+export type CommunityEventAudience = 'PUBLIC' | 'MEMBERS_ONLY';
+
+export interface CommunityEventMedia {
+  public_id: string;
+  purpose: string;
+  media_kind: string;
+  preview_url?: string | null;
+  alt_text?: string;
+  title?: string;
+  caption?: string;
+  width?: number | null;
+  height?: number | null;
+}
+
+export interface CommunityEventSpeaker { public_id: string; display_name: string; professional_headline?: string; job_title?: string; company_or_organisation?: string; biography?: string; linkedin_url?: string | null; website_url?: string | null; role?: string | null; }
+export interface CommunityEventSponsor { public_id: string; display_name: string; description?: string; website_url?: string | null; linkedin_url?: string | null; recognition_order?: number | null; logo?: CommunityEventMedia | null; }
+export interface CommunityEventAgendaItem { title: string; description?: string; start_at: string; speakers?: Array<{ public_id: string; display_name: string; primary_role?: string }>; }
+export interface CommunityEventAgenda { items: CommunityEventAgendaItem[]; }
+export interface CommunityEventVenue { name?: string; general_location?: string; address_line_1?: string; address_line_2?: string; town?: string; postcode?: string; country_code?: string; directions?: string; accessibility_information?: string; space_name?: string; }
+export interface CommunityEventSeriesSummary { public_id: string; title: string; }
+export interface CommunityEventDetail extends CommunityEvent { description_html?: string; speakers?: CommunityEventSpeaker[]; sponsors?: CommunityEventSponsor[]; agenda?: CommunityEventAgenda | null; venue_details?: CommunityEventVenue | null; series?: CommunityEventSeriesSummary | null; online?: { joining_url?: string; instructions?: string } | null; canonical_url?: string | null; }
+export interface CommunitySeriesOccurrence { public_id: string; slug: string | null; name: string; start_at: string; end_at: string | null; timezone: string; status: string; lifecycle: string; }
+export interface CommunityEventSeries { public_id: string; title: string; short_description: string; description_html: string; category: string | null; format: CommunityEventFormat; timezone: string; occurrences: CommunitySeriesOccurrence[]; }
+export interface CommunitySpeakerProfile extends CommunityEventSpeaker { engagements: CommunitySeriesOccurrence[]; }
+export interface CommunitySponsorProfile { public_id: string; display_name: string; description: string; website_url: string | null; linkedin_url: string | null; recognitions: Array<CommunitySeriesOccurrence & { recognition_order?: number | null }>; }
+
+export interface CommunityEvent {
+  public_id: string;
+  slug: string | null;
+  name: string;
+  short_description?: string;
+  promotional_summary?: string;
+  start_at: string;
+  end_at: string | null;
+  timezone: string;
+  format: CommunityEventFormat;
+  location_name?: string;
+  location?: string | null;
+  venue?: string | null;
+  category: string | null;
+  status: 'SCHEDULED' | 'COMPLETED' | 'CANCELLED' | 'POSTPONED';
+  lifecycle: 'upcoming' | 'ongoing' | 'past';
+  membership_required?: boolean;
+  media?: CommunityEventMedia[];
+}
+
+export interface CommunityEventPage {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: CommunityEvent[];
+}
+
+export type CommunityRegistrationAvailability = 'AVAILABLE' | 'DISABLED' | 'NOT_CONFIGURED' | 'EVENT_UNAVAILABLE' | 'PAUSED' | 'NOT_OPEN' | 'CLOSED' | 'FULL';
+export interface CommunityParticipationTicket { reference: string; status: string; effective_valid: boolean; }
+export interface CommunityParticipationRecord {
+  status: string;
+  registration_lifecycle: string;
+  registration_method: string;
+  reconfirmation_required: boolean;
+  reconfirmation_deadline: string | null;
+  reconfirmation_version: number | null;
+  ticket: CommunityParticipationTicket | null;
+}
+export interface CommunityParticipationActions {
+  can_join: boolean;
+  can_cancel: boolean;
+  can_rejoin: boolean;
+  can_reconfirm: boolean;
+  can_view_ticket: boolean;
+  can_download_ticket: boolean;
+  can_resend: boolean;
+}
+export interface CommunityEventParticipation {
+  event: Pick<CommunityEvent, 'public_id' | 'name' | 'start_at' | 'end_at' | 'timezone' | 'format' | 'location' | 'status' | 'lifecycle'>;
+  participation_state: string;
+  participation: CommunityParticipationRecord | null;
+  registration: { availability: CommunityRegistrationAvailability };
+  actions: CommunityParticipationActions;
+}
+export type CommunityMyEventsCategory = 'upcoming' | 'past' | 'cancelled';
+export interface CommunityMyEventItem extends CommunityEventParticipation {
+  category: CommunityMyEventsCategory;
+}
+export interface CommunityMyEventsPage {
+  count: number;
+  page: number;
+  page_size: number;
+  results: CommunityMyEventItem[];
+}
+export interface CommunityTicketProjection {
+  event: CommunityEventParticipation['event'];
+  participation: Omit<CommunityParticipationRecord, 'ticket'>;
+  ticket: CommunityParticipationTicket;
+}
+export interface CommunityTicketResendResponse { detail: string; code: 'ticket_resend_queued'; }
+
+export interface CommunityEventQuery {
+  q?: string;
+  from_date?: string;
+  to_date?: string;
+  format?: CommunityEventFormat;
+  location?: string;
+  audience?: CommunityEventAudience;
+  lifecycle?: CommunityEventLifecycle;
+  page?: number;
+  next_event?: boolean;
+  category?: number[];
+  series?: string;
+  status?: string;
+  page_size?: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class CommunityApiService {
   private readonly http = inject(HttpClient);
   private readonly apiConfig = inject(API_CONFIG);
   private readonly auth = inject(CommunityAuthService);
+
+  getEvents(query: CommunityEventQuery = {}): Observable<CommunityEventPage> {
+    let params = new HttpParams();
+    if (query.q?.trim()) params = params.set('q', query.q.trim());
+    if (query.from_date) params = params.set('from_date', query.from_date);
+    if (query.to_date) params = params.set('to_date', query.to_date);
+    if (query.format) params = params.set('format', query.format);
+    if (query.location?.trim()) params = params.set('location', query.location.trim());
+    if (query.audience) params = params.set('audience', query.audience);
+    if (query.lifecycle && query.lifecycle !== 'upcoming') params = params.set('lifecycle', query.lifecycle);
+    if (query.page && query.page > 1) params = params.set('page', query.page);
+    if (query.next_event) params = params.set('next_event', 'true');
+    if (query.category?.length) params = params.set('category', query.category.join(','));
+    if (query.series) params = params.set('series', query.series);
+    if (query.status) params = params.set('status', query.status);
+    if (query.page_size) params = params.set('page_size', query.page_size);
+    return this.http.get<CommunityEventPage>(`${this.apiConfig.apiBaseUrl}/community/events/`, { params, withCredentials: true });
+  }
+
+  getEvent(publicId: string): Observable<CommunityEventDetail> { return this.http.get<CommunityEventDetail>(`${this.apiConfig.apiBaseUrl}/community/events/${encodeURIComponent(publicId)}/`, { withCredentials: true }); }
+  getEventParticipation(publicId: string): Observable<CommunityEventParticipation> {
+    return this.http.get<CommunityEventParticipation>(`${this.apiConfig.apiBaseUrl}/community/events/${encodeURIComponent(publicId)}/participation/`, { withCredentials: true });
+  }
+  joinEvent(publicId: string): Observable<CommunityEventParticipation> {
+    return this.auth.bootstrapCsrf().pipe(
+      switchMap(() => this.http.post<CommunityEventParticipation>(`${this.apiConfig.apiBaseUrl}/community/events/${encodeURIComponent(publicId)}/participation/`, {}, { withCredentials: true })),
+    );
+  }
+  cancelEventParticipation(publicId: string): Observable<CommunityEventParticipation> {
+    return this.auth.bootstrapCsrf().pipe(
+      switchMap(() => this.http.post<CommunityEventParticipation>(`${this.apiConfig.apiBaseUrl}/community/events/${encodeURIComponent(publicId)}/participation/cancel/`, {}, { withCredentials: true })),
+    );
+  }
+  rejoinEventParticipation(publicId: string): Observable<CommunityEventParticipation> {
+    return this.auth.bootstrapCsrf().pipe(
+      switchMap(() => this.http.post<CommunityEventParticipation>(`${this.apiConfig.apiBaseUrl}/community/events/${encodeURIComponent(publicId)}/participation/rejoin/`, {}, { withCredentials: true })),
+    );
+  }
+  reconfirmEventParticipation(publicId: string, reconfirmationVersion: number): Observable<CommunityEventParticipation> {
+    return this.auth.bootstrapCsrf().pipe(
+      switchMap(() => this.http.post<CommunityEventParticipation>(`${this.apiConfig.apiBaseUrl}/community/events/${encodeURIComponent(publicId)}/participation/reconfirm/`, { reconfirmation_version: reconfirmationVersion }, { withCredentials: true })),
+    );
+  }
+  getMyEvents(category: CommunityMyEventsCategory = 'upcoming', page = 1, pageSize = 20): Observable<CommunityMyEventsPage> {
+    const params = new HttpParams().set('category', category).set('page', page).set('page_size', pageSize);
+    return this.http.get<CommunityMyEventsPage>(`${this.apiConfig.apiBaseUrl}/community/my-events/`, { params, withCredentials: true });
+  }
+  getEventTicket(publicId: string): Observable<CommunityTicketProjection> {
+    return this.http.get<CommunityTicketProjection>(`${this.apiConfig.apiBaseUrl}/community/events/${encodeURIComponent(publicId)}/ticket/`, { withCredentials: true });
+  }
+  getEventTicketQr(publicId: string): Observable<Blob> {
+    return this.http.get(`${this.apiConfig.apiBaseUrl}/community/events/${encodeURIComponent(publicId)}/ticket/qr/`, { withCredentials: true, responseType: 'blob' });
+  }
+  downloadEventTicket(publicId: string): Observable<Blob> {
+    return this.http.get(`${this.apiConfig.apiBaseUrl}/community/events/${encodeURIComponent(publicId)}/ticket/download/`, { withCredentials: true, responseType: 'blob' });
+  }
+  resendEventTicket(publicId: string): Observable<CommunityTicketResendResponse> {
+    return this.auth.bootstrapCsrf().pipe(
+      switchMap(() => this.http.post<CommunityTicketResendResponse>(`${this.apiConfig.apiBaseUrl}/community/events/${encodeURIComponent(publicId)}/ticket/resend/`, {}, { withCredentials: true })),
+    );
+  }
+  getEventSeries(publicId: string): Observable<CommunityEventSeries> { return this.http.get<CommunityEventSeries>(`${this.apiConfig.apiBaseUrl}/community/event-series/${encodeURIComponent(publicId)}/`, { withCredentials: true }); }
+  getSpeaker(publicId: string): Observable<CommunitySpeakerProfile> { return this.http.get<CommunitySpeakerProfile>(`${this.apiConfig.apiBaseUrl}/community/speakers/${encodeURIComponent(publicId)}/`, { withCredentials: true }); }
+  getSponsor(publicId: string): Observable<CommunitySponsorProfile> { return this.http.get<CommunitySponsorProfile>(`${this.apiConfig.apiBaseUrl}/community/sponsors/${encodeURIComponent(publicId)}/`, { withCredentials: true }); }
+  downloadEventCalendar(publicId: string): Observable<Blob> { return this.http.get(`${this.apiConfig.apiBaseUrl}/community/events/${encodeURIComponent(publicId)}/calendar/`, { withCredentials: true, responseType: 'blob' }); }
 
   getIndustries(): Observable<IndustryOption[]> {
     return this.http.get<IndustryOption[]>(`${this.apiConfig.apiBaseUrl}/community/industries/`);

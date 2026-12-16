@@ -1,14 +1,15 @@
 <div class="community-profile-edit-shell">
   <app-community-header [authenticated]="true" [signingOut]="signingOut()" (signOut)="signOut()" />
-  <main class="edit-main" aria-labelledby="edit-profile-title">
+  <main class="edit-main community-content-width" aria-labelledby="edit-profile-title">
     @if (loading()) {
       <section class="edit-state" aria-live="polite"><p class="eyebrow">My profile</p><h1 id="edit-profile-title">Loading your profile</h1></section>
     } @else if (loadError()) {
       <section class="edit-state" role="alert"><p class="eyebrow">My profile</p><h1 id="edit-profile-title">We couldn’t load your profile</h1><button class="profile-button" type="button" (click)="retry()">Try again</button></section>
     } @else {
       <header class="edit-heading">
+        <a class="back-profile-link" routerLink="/community/profile">← Back to My Profile</a>
         <p class="eyebrow">My profile</p>
-        <h1 id="edit-profile-title">Edit your profile</h1>
+        <h1 id="edit-profile-title">Edit profile</h1>
         <p>Keep your Community profile current and make it easier for the right opportunities to find you.</p>
       </header>
 
@@ -20,7 +21,7 @@
       }
 
       <form class="profile-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
-        <fieldset class="photo-section">
+        <fieldset class="profile-form-card photo-section">
           <legend>Profile photo</legend>
           <div class="photo-controls">
             <app-profile-avatar
@@ -41,8 +42,8 @@
             </div>
           </div>
         </fieldset>
-        <fieldset formGroupName="person">
-          <legend>Your details</legend>
+        <fieldset class="profile-form-card" formGroupName="person">
+          <legend>Personal details</legend>
           <div class="field-grid">
             <label>First name <input formControlName="first_name" autocomplete="given-name" [class.invalid]="form.controls.person.controls.first_name.invalid && form.controls.person.controls.first_name.touched" [attr.aria-invalid]="form.controls.person.controls.first_name.invalid && form.controls.person.controls.first_name.touched" [attr.aria-describedby]="form.controls.person.controls.first_name.invalid && form.controls.person.controls.first_name.touched ? 'profile-validation-error' : null" /></label>
             <label>Last name <input formControlName="last_name" autocomplete="family-name" [class.invalid]="form.controls.person.controls.last_name.invalid && form.controls.person.controls.last_name.touched" [attr.aria-invalid]="form.controls.person.controls.last_name.invalid && form.controls.person.controls.last_name.touched" [attr.aria-describedby]="form.controls.person.controls.last_name.invalid && form.controls.person.controls.last_name.touched ? 'profile-validation-error' : null" /></label>
@@ -50,14 +51,14 @@
           <label><span>Location <span class="optional-label">(optional)</span></span><input formControlName="location" autocomplete="address-level2" /></label>
         </fieldset>
 
-        <fieldset formGroupName="community">
-          <legend>Your Community story</legend>
+        <fieldset class="profile-form-card" formGroupName="community">
+          <legend>About</legend>
           <label>Bio <textarea formControlName="bio" maxlength="400" rows="6" aria-describedby="bio-count"></textarea></label>
           <p class="character-count" id="bio-count">{{ form.controls.community.controls.bio.value.length }}/400</p>
         </fieldset>
 
-        <fieldset formGroupName="professional">
-          <legend>Professional</legend>
+        <fieldset class="profile-form-card" formGroupName="professional">
+          <legend>Professional details</legend>
           <div class="field-grid">
             <label><span>Job title <span class="optional-label">(optional)</span></span><input formControlName="job_title" autocomplete="organization-title" /></label>
             <label><span>Company <span class="optional-label">(optional)</span></span><input formControlName="company" autocomplete="organization" /></label>
@@ -69,19 +70,15 @@
           <label><span>LinkedIn profile <span class="optional-label">(optional)</span></span><input formControlName="linkedin_url" type="url" autocomplete="url" placeholder="https://www.linkedin.com/in/your-name" [attr.aria-invalid]="form.controls.professional.controls.linkedin_url.invalid && form.controls.professional.controls.linkedin_url.touched" [attr.aria-describedby]="form.controls.professional.controls.linkedin_url.invalid && form.controls.professional.controls.linkedin_url.touched ? 'profile-validation-error' : null" /></label>
         </fieldset>
 
-        <fieldset>
-          <legend>Skills</legend>
-          <p class="field-help">Add the skills you want associated with your profile. You can remove them before saving.</p>
-          <app-multi-select formControlName="skills" [options]="skillOptions" placeholder="Add skills" searchPlaceholder="Search skills" noResultsText="No matching skills" removeLabel="Remove skill" />
+        <fieldset class="profile-form-card selections-card">
+          <legend>Skills and interests</legend>
+          <div class="selection-grid">
+            <div class="selection-group"><p class="subsection-label" id="skills-label">Skills</p><p class="field-help">Add the skills you want associated with your profile.</p><app-multi-select aria-labelledby="skills-label" formControlName="skills" [options]="skillOptions" placeholder="Add skills" searchPlaceholder="Search skills" noResultsText="No matching skills" removeLabel="Remove skill" /></div>
+            <div class="selection-group"><p class="subsection-label" id="interests-label">Interests</p><p class="field-help">Add the interests you want associated with your profile.</p><app-multi-select aria-labelledby="interests-label" formControlName="interests" [options]="interestOptions" placeholder="Add interests" searchPlaceholder="Search interests" noResultsText="No matching interests" removeLabel="Remove interest" /></div>
+          </div>
         </fieldset>
 
-        <fieldset>
-          <legend>Interests</legend>
-          <p class="field-help">Add the interests you want associated with your profile. You can remove them before saving.</p>
-          <app-multi-select formControlName="interests" [options]="interestOptions" placeholder="Add interests" searchPlaceholder="Search interests" noResultsText="No matching interests" removeLabel="Remove interest" />
-        </fieldset>
-
-        <fieldset formGroupName="community" class="connect-privacy-section" aria-labelledby="connect-privacy-title">
+        <fieldset formGroupName="community" class="profile-form-card connect-privacy-section" aria-labelledby="connect-privacy-title">
           <legend id="connect-privacy-title">Connect profile</legend>
           <p class="field-help">Choose how other Community members can discover and contact you.</p>
           <div class="privacy-controls">
@@ -103,14 +100,13 @@
             <strong>What other members can see</strong>
             <p>When your Connect profile is discoverable, other Community members can view your profile details. Email and mobile are hidden from non-connected members unless you choose to share them. Accepted connections can see available contact details automatically while the connection is active.</p>
           </aside>
-          <p class="privacy-note">Contact details are shown to non-connected members according to these settings. Accepted connections can see available contact details while the connection is active.</p>
         </fieldset>
 
         @if (profile()?.community?.review_required) {
           <label class="review-checkbox"><input type="checkbox" [checked]="reviewAcknowledgement()" (change)="reviewAcknowledgement.set($any($event.target).checked)" /> <span>I’ve reviewed my profile and the information is up to date.</span></label>
         }
         @if (validationMessages().length) { <div id="profile-validation-error" class="form-validation-errors" role="alert"><p>Profile needs attention:</p><ul>@for (message of validationMessages(); track message) { <li>{{ message }}</li> }</ul></div> }
-        <div class="form-actions"><button class="profile-button secondary-action" type="button" [disabled]="saving()" (click)="cancel()">Cancel</button><button class="profile-button" type="submit" [disabled]="saving() || loading()">{{ saving() ? 'Saving...' : 'Save changes' }}</button></div>
+        <div class="form-actions"><button class="profile-button secondary-action" type="button" [disabled]="saving()" (click)="cancel()">Cancel</button><button class="profile-button primary-action" type="submit" [disabled]="saving() || loading()">{{ saving() ? 'Saving...' : 'Save changes' }}</button></div>
       </form>
     }
   </main>

@@ -112,6 +112,16 @@ export class CommunityDirectoryProfilePageComponent implements OnInit {
     return professional.job_title || professional.company || '';
   }
 
+  safeExternalUrl(url: string | null | undefined): string | null {
+    if (!url) return null;
+    try {
+      const parsed = new URL(url);
+      return parsed.protocol === 'https:' ? parsed.toString() : null;
+    } catch {
+      return null;
+    }
+  }
+
   private load(preserveMutationError = false): void {
     const directoryId = this.route.snapshot.paramMap.get('directoryId');
     if (!directoryId) {

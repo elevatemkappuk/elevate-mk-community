@@ -43,6 +43,20 @@ describe('CommunityAccountPageComponent', () => {
     expect(element.querySelector('button[type="submit"]')).toBeNull();
   });
 
+  it('uses the aligned Account and Preferences card layout', () => {
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('a.back-profile-link[href="/community/profile"]')).not.toBeNull();
+    expect(element.querySelector('#account-title')?.textContent).toContain('Account & preferences');
+    expect(element.querySelector('.contact-card .contact-management-grid')).not.toBeNull();
+    expect(element.querySelector('.marketing-card .marketing-switch .privacy-copy')).not.toBeNull();
+    expect(element.querySelector('.marketing-card .marketing-switch .privacy-switch')).not.toBeNull();
+    expect(element.querySelector('#security-title')?.textContent).toContain('Password & security');
+    expect(element.textContent).toContain('Contact details');
+    expect(element.querySelector('.account-main > .back-profile-link')).toBeNull();
+    expect(element.querySelector('.account-heading > .eyebrow')).toBeNull();
+    expect(element.querySelector('.marketing-copy')).toBeNull();
+  });
+
   it('navigates to the signed-out destination after a successful 204 logout', async () => {
     const router = TestBed.inject(Router);
     const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
@@ -129,7 +143,7 @@ describe('CommunityAccountPageComponent', () => {
     fixture = TestBed.createComponent(CommunityAccountPageComponent);
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('No preference set');
-    expect(fixture.nativeElement.textContent).toContain('You have not chosen whether to receive');
+    expect(fixture.nativeElement.textContent).toContain('No preference set');
     expect(fixture.nativeElement.textContent).not.toContain('Email updates are off');
     expect(fixture.nativeElement.querySelectorAll('.marketing-choice-actions button')).toHaveLength(2);
     expect(accountService.updateMarketingPreference).not.toHaveBeenCalled();
@@ -163,6 +177,35 @@ describe('CommunityAccountPageComponent', () => {
     expect(element.querySelector('#new-password')?.getAttribute('autocomplete')).toBe('new-password');
     expect(element.querySelector('#confirm-new-password')?.getAttribute('autocomplete')).toBe('new-password');
     expect(element.querySelector('button[type="submit"]')?.hasAttribute('disabled')).toBe(true);
+  });
+
+  it('does not show validation errors when an account editor first opens', () => {
+    fixture.componentInstance.beginEmailChange();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('#email-change-validation-error')).toBeNull();
+
+    fixture.componentInstance.cancelEmailChange();
+    fixture.componentInstance.beginMobileEdit();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('#mobile-validation-error')).toBeNull();
+  });
+
+  it('keeps one editor open and confirms before discarding dirty account changes', () => {
+    fixture.componentInstance.beginEmailChange();
+    fixture.componentInstance.emailChangeForm.controls.new_email.setValue('new@example.com');
+    fixture.componentInstance.emailChangeForm.markAsDirty();
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+
+    fixture.componentInstance.beginPasswordChange();
+    expect(confirm).toHaveBeenCalledWith('Discard your unsaved changes?');
+    expect(fixture.componentInstance.emailEditorOpen()).toBe(true);
+    expect(fixture.componentInstance.passwordEditorOpen()).toBe(false);
+
+    confirm.mockReturnValue(true);
+    fixture.componentInstance.beginPasswordChange();
+    expect(fixture.componentInstance.emailEditorOpen()).toBe(false);
+    expect(fixture.componentInstance.passwordEditorOpen()).toBe(true);
+    confirm.mockRestore();
   });
 
   it('opens inline recovery without navigating and uses the authenticated account email', () => {

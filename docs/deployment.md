@@ -145,6 +145,12 @@ The current tooling baseline is:
 - `package-lock.json` lockfile version 3;
 - `npm ci` for deterministic CI installation.
 
+This is a recorded runtime discrepancy: GitHub Actions currently uses Node
+`22.12.0`, while `package.json`, `.node-version` and Railway use Node
+`22.14.0`. No runtime configuration is changed by this documentation update.
+The discrepancy should be resolved through a separately approved runtime
+change; until then local and CI runtime parity is not established.
+
 The manifest and lockfile must remain synchronized. `npm ci` intentionally
 rejects dependency drift rather than silently rewriting the lockfile.
 
@@ -164,6 +170,54 @@ The sequence is:
 The complete suite is used because it is currently small and fast enough that
 a selected short suite is unnecessary. Test counts are not a permanent
 guarantee.
+
+## Testing and regression acceptance
+
+Community unit tests use the Angular `@angular/build:unit-test` builder
+configured in [`angular.json`](../angular.json) and resolved as
+`@angular/build` `21.2.24` in [`package-lock.json`](../package-lock.json). That
+installed builder currently runs Vitest with `isolate: false` (verified in the
+lockfile-resolved installed executor source), so specs in a worker must not
+rely on a fresh module environment between files. Recheck this implementation
+detail after Angular or Vitest upgrades.
+Vitest module mocks and cached imports can outlive an individual test. Keep
+module mocks deliberate and stable, restore or clear spies and mock state in
+hooks, and do not depend on changing an imported module's implementation
+between tests. Prefer configuring the existing Angular injectable services
+through `TestBed` providers when a test needs a replaceable API or state
+boundary; introduce a test adapter only where it reflects a real application
+boundary and provides a clear isolation benefit.
+
+The existing injectable API-service setup and `HttpTestingController` cleanup
+are illustrated in [`community-auth.service.spec.ts`](../src/app/api/community-auth.service.spec.ts).
+
+Tests must be deterministic and own the state they change. Await promises and
+observable completion explicitly; use controlled deferred promises or
+framework-supported async utilities instead of arbitrary sleeps or elapsed
+time assumptions. Where cancellation or overlapping requests exist, verify
+cleanup and that stale responses cannot change current state. Clean up
+subscriptions, timers, DOM fixtures, spies, global overrides, and mutable
+storage/state after each test. Do not leave work running after a test completes.
+
+Assertions must demonstrate the behavior and failure mode under test. Avoid
+assertions that merely confirm a mock was called when the returned state,
+visible result, request, or error can be checked. Exercise both successful and
+relevant rejected/error paths. Do not skip failing tests or suppress genuine
+errors to conceal regressions. Every asynchronous operation must be awaited,
+returned, or intentionally handled; a passing run must have no unhandled
+promise rejections.
+
+For validation, start with the affected spec or narrow test selection, then
+run related specs and the complete suite when the change touches shared state,
+authentication, routing, API integration, or several components. The standard
+CI command remains the full suite. Record implementation status separately
+from focused local validation, related/full local validation, and CI status.
+Only a successful applicable workflow run against the candidate commit is
+GitHub CI acceptance; local success alone is not CI acceptance.
+
+The current GitHub workflow runs configuration tests, all Angular unit tests
+and a production build. There is no Community E2E workflow, so browser behavior
+and deployed-site behavior are not verified by this CI gate.
 
 ## Current CI limitations
 
@@ -187,15 +241,41 @@ The Angular production build provides TypeScript compilation, Angular template
 compilation, optimized bundle generation and configured bundle/style budget
 checks.
 
-The current known non-blocking warning is:
+The current known non-blocking warnings are:
 
 ```text
-src/app/shared/ui/account-shell/community-account-shell.component.scss
-approximately 5.64 kB against a 4.00 kB anyComponentStyle warning budget
+initial bundle: approximately 599.12 kB against the 512 kB warning budget
+src/app/community-home/community-home-page.component.scss
+approximately 9.02 kB against the 8.50 kB anyComponentStyle warning budget
 ```
 
-It does not fail the build and should not be hidden by changing the budget
+They do not fail the build and should not be hidden by changing the budgets
 without a separate decision.
+
+## Phase 3G.3 validation record
+
+The Community full regression and security-hardening pass completed locally on
+15 December 2026. Application and spec TypeScript compilation passed,
+`npm ls --depth=0` reported a consistent installed dependency tree, and the
+production build succeeded with only the non-blocking budget warnings listed
+above. The final Angular/Vitest run passed **41 test files and 265 tests**.
+
+The initial test run exposed stale test fixtures and assertions following the
+implemented My Events navigation, authentication-epoch invalidation, current
+status copy and protected action contracts. The corrections were limited to
+test setup/assertions; no production business or authorization behavior was
+weakened. The first in-sandbox test attempt also hit Windows `spawn EPERM`
+while esbuild created its worker; the same complete suite passed in the
+approved elevated local execution environment.
+
+The independent OWASP source review completed for this pass. It confirmed the
+central 401 session invalidation remediation and left a low-severity,
+non-blocking recommendation to narrow external URL host/HTTPS policy by field.
+Backend authorization and API-side projection controls were outside this
+frontend review. Browser/runtime verification, deployed-origin cookie
+behavior, protected media delivery, and dependency vulnerability scanning
+remain operational or Phase 9 acceptance activities and are not represented
+as passed by this record.
 
 ## Session and cookie deployment considerations
 
@@ -376,6 +456,25 @@ Inspect CSRF bootstrap, the in-memory `X-CSRFToken` header, credentials,
 
 Inspect the API's `COMMUNITY_FRONTEND_URL` value. It should contain only the
 Community frontend base URL, without a route, fragment or inline comment.
+
+## Phase 3G.4 cross-application acceptance — 2026-12-15
+
+Community validation after the HTTPS-only external-navigation correction
+passed 41 test files and 267 tests, application/specification TypeScript
+checks, and the production Angular build. The build retains existing
+non-blocking budget warnings (initial bundle and the Community Home stylesheet).
+`npm audit --json` reported zero known vulnerabilities.
+
+The Community client uses the backend's session, CSRF, Membership, ownership,
+eligibility, ticket-validity, and available-action decisions. Authenticated
+staging/browser verification remains required for session cookies, owner-scoped
+unpublished Events, QR/PDF delivery, and ticket resend behavior. API-side
+authorization and dependency scanning are recorded in the API repository; the
+API dependency scan remains unverified where no approved scanner was installed.
+Production also requires shared throttle storage, gateway abuse protection,
+HSTS, notification worker/Brevo verification, explicit feature-flag approval,
+and ReportLab/branding asset verification. AUTH-001 remains an accepted risk;
+Django Admin is unchanged.
 
 ## Out of scope
 

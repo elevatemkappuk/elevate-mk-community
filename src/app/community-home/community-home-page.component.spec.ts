@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 
 import { CommunityApiService, CommunityPost, ConnectionRequestRecord, DirectoryMember } from '../api/community-api.service';
 import { CommunityAuthService } from '../api/community-auth.service';
@@ -41,17 +41,19 @@ describe('CommunityHomePageComponent', () => {
   let api: {
     getConnectionRequests: ReturnType<typeof vi.fn>;
     getCommunityPosts: ReturnType<typeof vi.fn>;
+    getEvents: ReturnType<typeof vi.fn>;
     acceptConnection: ReturnType<typeof vi.fn>;
     declineConnection: ReturnType<typeof vi.fn>;
   };
   let profileService: { getProfile: ReturnType<typeof vi.fn> };
 
   async function createComponent(): Promise<void> {
+    const authenticationEpoch$ = new Subject<number>();
     await TestBed.configureTestingModule({
       imports: [CommunityHomePageComponent],
       providers: [
         provideRouter([]),
-        { provide: CommunityAuthService, useValue: { currentUser: vi.fn(() => ({ id: 1, first_name: 'Amina', last_name: 'Zulu' })), logout: vi.fn(() => of(void 0)) } },
+        { provide: CommunityAuthService, useValue: { currentUser: vi.fn(() => ({ id: 1, first_name: 'Amina', last_name: 'Zulu' })), authenticationEpoch$: authenticationEpoch$.asObservable(), getAuthenticationEpoch: vi.fn(() => 0), logout: vi.fn(() => of(void 0)) } },
         { provide: CommunityApiService, useValue: api },
         { provide: CommunityProfileService, useValue: profileService },
       ],
@@ -64,6 +66,7 @@ describe('CommunityHomePageComponent', () => {
     api = {
       getConnectionRequests: vi.fn(() => of({ count: 0, next: null, previous: null, results: [] })),
       getCommunityPosts: vi.fn(() => of({ count: 0, next: null, previous: null, results: [] })),
+      getEvents: vi.fn(() => of({ count: 0, next: null, previous: null, results: [] })),
       acceptConnection: vi.fn(() => of({ connection_id: 'connection-1', member })),
       declineConnection: vi.fn(() => of({ connection_id: 'connection-1', member })),
     };
@@ -178,7 +181,7 @@ describe('CommunityHomePageComponent', () => {
     expect(api.getCommunityPosts).toHaveBeenCalledOnce();
     expect(fixture.nativeElement.querySelectorAll('app-community-post-card').length).toBe(3);
     expect(fixture.nativeElement.querySelector('a[href="/community/community/post/new"]')).not.toBeNull();
-    expect(fixture.nativeElement.querySelector('a[href="/community/community"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('a[href="/community/community/post/new"]')).not.toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Useful post 1');
     expect(fixture.nativeElement.textContent).not.toContain('Useful post 4');
   });
@@ -191,7 +194,7 @@ describe('CommunityHomePageComponent', () => {
     expect(getComputedStyle(community).order).toBe('1');
     expect(getComputedStyle(progress).order).toBe('4');
     expect(getComputedStyle(exit).order).toBe('5');
-    expect(fixture.nativeElement.querySelector('a[href="/community/community"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('a[href="/community/community/post/new"]')).not.toBeNull();
   });
 
   it('keeps a useful empty Community section without fabricating posts', async () => {

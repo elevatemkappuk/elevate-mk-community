@@ -15,6 +15,7 @@ type PasswordChangeForm = {
 
 type MobileForm = { mobile: FormControl<string>; phone_region: FormControl<string> };
 type EmailChangeForm = { new_email: FormControl<string>; current_password: FormControl<string> };
+type AccountEditor = 'email' | 'mobile' | 'password' | 'recovery' | 'mobile-removal';
 
 const numericOnly: ValidatorFn = (control): ValidationErrors | null =>
   typeof control.value === 'string' && control.value.length > 0 && /^\d+$/.test(control.value)
@@ -73,6 +74,9 @@ export class CommunityAccountPageComponent implements OnInit {
   readonly emailSubmitError = signal('');
   readonly showEmailPassword = signal(false);
   readonly emailServerErrors = signal<Partial<Record<keyof EmailChangeForm, string>>>({});
+  readonly emailSubmitAttempted = signal(false);
+  readonly mobileSubmitAttempted = signal(false);
+  readonly passwordSubmitAttempted = signal(false);
   readonly mobileForm = new FormGroup<MobileForm>({
     mobile: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     phone_region: new FormControl('GB', { nonNullable: true }),
@@ -111,10 +115,11 @@ export class CommunityAccountPageComponent implements OnInit {
   }
 
   beginPasswordChange(): void {
+    if (!this.prepareEditor('password')) return;
     this.passwordSuccess.set(false);
     this.passwordSubmitError.set(false);
     this.passwordServerErrors.set({});
-    this.passwordSubmitError.set(false);
+    this.passwordSubmitAttempted.set(false);
     this.resetPasswordVisibility();
     this.passwordForm.reset();
     this.passwordEditorOpen.set(true);
@@ -125,10 +130,12 @@ export class CommunityAccountPageComponent implements OnInit {
     this.passwordForm.reset();
     this.resetPasswordVisibility();
     this.passwordServerErrors.set({});
+    this.passwordSubmitAttempted.set(false);
     this.passwordEditorOpen.set(false);
   }
 
   beginPasswordRecovery(): void {
+    if (!this.prepareEditor('recovery')) return;
     this.passwordRecoverySuccess.set('');
     this.passwordRecoveryError.set(false);
     this.passwordRecoveryOpen.set(true);
@@ -158,11 +165,13 @@ export class CommunityAccountPageComponent implements OnInit {
   }
 
   beginMobileEdit(): void {
+    if (!this.prepareEditor('mobile')) return;
     this.mobileEditorOpen.set(true);
     this.mobileRemoveConfirmationOpen.set(false);
     this.mobileSuccess.set('');
     this.mobileSubmitError.set('');
     this.mobileServerErrors.set({});
+    this.mobileSubmitAttempted.set(false);
     this.mobileForm.reset({ mobile: '', phone_region: 'GB' });
   }
 
@@ -171,13 +180,16 @@ export class CommunityAccountPageComponent implements OnInit {
     this.mobileEditorOpen.set(false);
     this.mobileServerErrors.set({});
     this.mobileSubmitError.set('');
+    this.mobileSubmitAttempted.set(false);
   }
 
   beginEmailChange(): void {
+    if (!this.prepareEditor('email')) return;
     this.emailEditorOpen.set(true);
     this.emailSuccess.set('');
     this.emailSubmitError.set('');
     this.emailServerErrors.set({});
+    this.emailSubmitAttempted.set(false);
     this.showEmailPassword.set(false);
     this.emailChangeForm.reset();
   }
@@ -188,6 +200,7 @@ export class CommunityAccountPageComponent implements OnInit {
     this.emailSuccess.set('');
     this.emailSubmitError.set('');
     this.emailServerErrors.set({});
+    this.emailSubmitAttempted.set(false);
     this.showEmailPassword.set(false);
     this.emailChangeForm.reset();
   }
@@ -196,8 +209,8 @@ export class CommunityAccountPageComponent implements OnInit {
 
   emailValidationMessages(): string[] {
     const messages = [
-      this.emailServerErrors().new_email || (this.emailChangeForm.controls.new_email.hasError('required') ? 'Enter a new email address.' : this.emailChangeForm.controls.new_email.hasError('email') ? 'Enter a valid email address.' : ''),
-      this.emailServerErrors().current_password || (this.emailChangeForm.controls.current_password.hasError('required') ? 'Enter your current password.' : ''),
+      this.emailFieldError('new_email') ? (this.emailServerErrors().new_email || (this.emailChangeForm.controls.new_email.hasError('required') ? 'Enter a new email address.' : this.emailChangeForm.controls.new_email.hasError('email') ? 'Enter a valid email address.' : '')) : '',
+      this.emailFieldError('current_password') ? (this.emailServerErrors().current_password || (this.emailChangeForm.controls.current_password.hasError('required') ? 'Enter your current password.' : '')) : '',
       this.emailSubmitError(),
     ];
     return [...new Set(messages.filter(Boolean))];
@@ -205,13 +218,14 @@ export class CommunityAccountPageComponent implements OnInit {
 
   emailFieldError(field: keyof EmailChangeForm): boolean {
     const control = this.emailChangeForm.controls[field];
-    return (control.invalid && control.touched) || !!this.emailServerErrors()[field];
+    return (control.invalid && (control.touched || this.emailSubmitAttempted())) || !!this.emailServerErrors()[field];
   }
 
   submitEmailChange(): void {
     if (this.emailSubmitting()) return;
     this.emailServerErrors.set({});
     this.emailSubmitError.set('');
+    this.emailSubmitAttempted.set(true);
     this.emailChangeForm.markAllAsTouched();
     if (this.emailChangeForm.invalid) return;
     this.emailSubmitting.set(true);
@@ -244,6 +258,7 @@ export class CommunityAccountPageComponent implements OnInit {
     if (this.savingMobile()) return;
     this.mobileServerErrors.set({});
     this.mobileSubmitError.set('');
+    this.mobileSubmitAttempted.set(true);
     this.mobileForm.markAllAsTouched();
     if (this.mobileForm.invalid) return;
     this.savingMobile.set(true);
@@ -262,15 +277,18 @@ export class CommunityAccountPageComponent implements OnInit {
   }
 
   requestMobileRemoval(): void {
+    if (!this.prepareEditor('mobile-removal')) return;
     this.mobileEditorOpen.set(false);
     this.mobileRemoveConfirmationOpen.set(true);
     this.mobileSuccess.set('');
     this.mobileSubmitError.set('');
+    this.mobileSubmitAttempted.set(false);
   }
 
   cancelMobileRemoval(): void {
     if (this.savingMobile()) return;
     this.mobileRemoveConfirmationOpen.set(false);
+    this.mobileSubmitAttempted.set(false);
   }
 
   confirmMobileRemoval(): void {
@@ -301,7 +319,7 @@ export class CommunityAccountPageComponent implements OnInit {
 
   hasMobileError(field: 'mobile' | 'phone_region'): boolean {
     const control = this.mobileForm.controls[field];
-    return (control.invalid && control.touched) || !!this.mobileServerErrors()[field] || (field === 'phone_region' && this.mobileForm.hasError('phoneRegionRequired'));
+    return (control.invalid && (control.touched || this.mobileSubmitAttempted())) || !!this.mobileServerErrors()[field] || (field === 'phone_region' && this.mobileForm.hasError('phoneRegionRequired') && (control.touched || this.mobileSubmitAttempted()));
   }
 
   mobileValidationMessages(): string[] {
@@ -316,6 +334,7 @@ export class CommunityAccountPageComponent implements OnInit {
   submitPasswordChange(): void {
     if (this.changingPassword()) return;
     this.passwordServerErrors.set({});
+    this.passwordSubmitAttempted.set(true);
     this.passwordForm.markAllAsTouched();
     if (this.passwordForm.invalid) return;
     this.changingPassword.set(true);
@@ -350,7 +369,7 @@ export class CommunityAccountPageComponent implements OnInit {
 
   hasPasswordError(field: 'current_password' | 'new_password' | 'confirm_password'): boolean {
     const control = this.passwordForm.controls[field];
-    return (control.invalid && control.touched) || (this.passwordServerErrors()[field]?.length ?? 0) > 0 || (field === 'confirm_password' && this.hasPasswordMismatch());
+    return (control.invalid && (control.touched || this.passwordSubmitAttempted())) || (this.passwordServerErrors()[field]?.length ?? 0) > 0 || (field === 'confirm_password' && this.hasPasswordMismatch() && (control.touched || this.passwordSubmitAttempted()));
   }
 
   passwordValidationMessages(): string[] {
@@ -415,6 +434,48 @@ export class CommunityAccountPageComponent implements OnInit {
     this.showCurrentPassword.set(false);
     this.showNewPassword.set(false);
     this.showPasswordConfirmation.set(false);
+  }
+
+  private prepareEditor(next: AccountEditor): boolean {
+    const current = this.currentEditor();
+    if (!current || current === next) return true;
+    if (this.editorHasUnsavedChanges(current) && !window.confirm('Discard your unsaved changes?')) return false;
+    this.closeEditors();
+    return true;
+  }
+
+  private currentEditor(): AccountEditor | null {
+    if (this.emailEditorOpen()) return 'email';
+    if (this.mobileEditorOpen()) return 'mobile';
+    if (this.passwordEditorOpen()) return 'password';
+    if (this.passwordRecoveryOpen()) return 'recovery';
+    if (this.mobileRemoveConfirmationOpen()) return 'mobile-removal';
+    return null;
+  }
+
+  private editorHasUnsavedChanges(editor: AccountEditor): boolean {
+    if (editor === 'email') return this.emailChangeForm.dirty;
+    if (editor === 'mobile') return this.mobileForm.dirty;
+    if (editor === 'password') return this.passwordForm.dirty;
+    return false;
+  }
+
+  private closeEditors(): void {
+    this.emailEditorOpen.set(false);
+    this.mobileEditorOpen.set(false);
+    this.passwordEditorOpen.set(false);
+    this.passwordRecoveryOpen.set(false);
+    this.mobileRemoveConfirmationOpen.set(false);
+    this.emailChangeForm.reset();
+    this.mobileForm.reset({ mobile: '', phone_region: 'GB' });
+    this.passwordForm.reset();
+    this.resetPasswordVisibility();
+    this.emailSubmitAttempted.set(false);
+    this.mobileSubmitAttempted.set(false);
+    this.passwordSubmitAttempted.set(false);
+    this.emailServerErrors.set({});
+    this.mobileServerErrors.set({});
+    this.passwordServerErrors.set({});
   }
 
   private applyPasswordServerErrors(body: unknown): void {

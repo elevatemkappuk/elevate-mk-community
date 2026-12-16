@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Location } from '@angular/common';
 
 import { CommunityApiError, CommunityAuthService } from '../api/community-auth.service';
 import { CommunityHeaderComponent } from '../shared/ui/community-header/community-header.component';
 
-type VerificationState = 'loading' | 'success' | 'invalid' | 'error';
+type VerificationState = 'loading' | 'success' | 'invalid' | 'authentication-required' | 'error';
 
 @Component({
   selector: 'app-community-email-change-verify-page',
@@ -18,6 +18,7 @@ type VerificationState = 'loading' | 'success' | 'invalid' | 'error';
 export class CommunityEmailChangeVerifyPageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly location = inject(Location);
+  private readonly router = inject(Router);
   private readonly auth = inject(CommunityAuthService);
 
   readonly state = signal<VerificationState>('loading');
@@ -26,9 +27,12 @@ export class CommunityEmailChangeVerifyPageComponent implements OnInit {
   private requestId = '';
   private token = '';
 
+  readonly signInContinuation = signal('');
+
   ngOnInit(): void {
     this.requestId = this.route.snapshot.paramMap.get('requestId') ?? '';
     this.token = this.route.snapshot.paramMap.get('token') ?? '';
+    this.signInContinuation.set(`/community/account/verify-email/${encodeURIComponent(this.requestId)}/${encodeURIComponent(this.token)}`);
     this.verify();
   }
 
@@ -52,8 +56,16 @@ export class CommunityEmailChangeVerifyPageComponent implements OnInit {
         this.showResult('success');
       },
       error: (error: CommunityApiError) => {
-        this.showResult(error.status === 400 ? 'invalid' : 'error');
+        const code = error.body && typeof error.body === 'object' ? (error.body as Record<string, unknown>)['code'] : null;
+        this.showResult(error.status === 401 || (error.status === 403 && code === 'EMAIL_CHANGE_AUTHENTICATION_REQUIRED') ? 'authentication-required' : error.status === 400 ? 'invalid' : 'error');
       },
+    });
+  }
+
+  switchAccount(): void {
+    this.auth.logout().subscribe({
+      next: () => void this.router.navigate(['/sign-in'], { queryParams: { returnUrl: this.signInContinuation() } }),
+      error: () => void this.router.navigate(['/sign-in'], { queryParams: { returnUrl: this.signInContinuation() } }),
     });
   }
 

@@ -194,6 +194,16 @@ The request is credentialed and CSRF protected. On success, the frontend
 clears its in-memory current user and returns to `/join`. Protected-route
 guards then prevent access without a valid backend session.
 
+If logout audit persistence fails after the server session has been invalidated,
+the Community client also clears its local current-user state before surfacing
+the error. This prevents stale local identity from surviving a failed logout
+response; the server-side session remains invalidated.
+
+Logout invalidates the local authentication epoch at initiation, clears the
+current user, CSRF token and cached CSRF bootstrap, and then performs the
+existing credentialed, CSRF-protected server request with a fresh CSRF
+bootstrap. In-flight restoration responses are ignored.
+
 CSRF is refreshed after login and activation because Django authentication
 rotates CSRF state. This is part of the normal session model, not a separate
 login step.
@@ -255,10 +265,12 @@ The verification link opens:
 /community/account/verify-email/:requestId/:token
 ```
 
-The page automatically posts the route credentials once to the public-capable,
+The page automatically posts the route credentials once to the authenticated,
 CSRF-protected API endpoint. A successful response updates the canonical
-Person/User email atomically, queues provider synchronization and an
-old-email security notification, clears the current frontend session state,
+Person/User email atomically. Completion requires the exact Community account
+to be signed in; an unauthenticated or different account is sent through a
+safe sign-in continuation. It revokes the affected credentials, queues provider
+synchronization and an old-email security notification, clears the current frontend session state,
 and shows a sign-in action. The page replaces the URL after the attempt so
 the token is removed from browser history where practical. It never
 auto-signs the member in. Invalid or expired links use generic safe wording;
@@ -275,10 +287,17 @@ Community authentication uses Django session authentication:
 - successful login and activation refresh CSRF state after Django rotates it;
 - no JWT or localStorage access token is used.
 
-The frontend interceptor applies credentials to requests for the configured
-API base URL and adds the in-memory CSRF header to unsafe requests when a
-token is available. Guards improve navigation UX; backend authentication and
-authorization remain the security boundary.
+The frontend interceptor applies credentials only when the normalized request
+origin matches the configured API origin and the request path is the configured
+API path or a descendant. Similar prefixes, malformed URLs and unrelated
+origins are rejected. CSRF headers are added only within that boundary.
+Guards improve navigation UX; backend authentication and authorization remain
+the security boundary.
+
+Authentication state uses an in-memory epoch boundary. Clearing state, logout,
+login and activation invalidate earlier current-user work; delayed responses
+or errors from an older epoch cannot restore or clear newer identity. This is a
+frontend stale-state safeguard, not a replacement for Django reauthentication.
 
 ## API base URL and deployment
 

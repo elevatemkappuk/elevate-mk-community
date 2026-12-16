@@ -18,6 +18,12 @@ uses the shared Elevate MK Django API.
 
 - [Community Feed V1](./feed.md) - Purpose-led posts, conversations,
   reporting, member content controls and current limitations.
+- [Events technical guide](./events-technical-guide.md) - Community Event
+  routes, API integration, authorization, media and validation status.
+- [Events business guide](./events-business-guide.md) - Event discovery,
+  content, audience rules, sharing, calendar behavior and limitations.
+- [Events future enhancements](./events-future-enhancements.md) - Deferred
+  Event capabilities and preserved future requirements.
 
 ## Documentation areas still to be expanded
 

@@ -65,8 +65,9 @@ describe('CommunityAuthService', () => {
     refreshedCsrf.flush({ csrf_token: 'csrf-token-b' });
 
     service.logout().subscribe();
+    http.expectOne('/api/v1/auth/csrf/').flush({ csrf_token: 'csrf-token-c' });
     const logout = http.expectOne('/api/v1/auth/logout/');
-    expect(logout.request.headers.get('X-CSRFToken')).toBe('csrf-token-b');
+    expect(logout.request.headers.get('X-CSRFToken')).toBe('csrf-token-c');
     expect(logout.request.withCredentials).toBe(true);
     logout.flush(null, { status: 204, statusText: 'No Content' });
   });
@@ -94,9 +95,19 @@ describe('CommunityAuthService', () => {
     http.expectOne('/api/v1/auth/csrf/').flush({ csrf_token: 'csrf-token-b' });
 
     service.logout().subscribe();
+    http.expectOne('/api/v1/auth/csrf/').flush({ csrf_token: 'csrf-token-c' });
     const logout = http.expectOne('/api/v1/auth/logout/');
-    expect(logout.request.headers.get('X-CSRFToken')).toBe('csrf-token-b');
+    expect(logout.request.headers.get('X-CSRFToken')).toBe('csrf-token-c');
     logout.flush(null, { status: 204, statusText: 'No Content' });
+  });
+
+  it('clears local identity when the server invalidates the session but reports audit failure', () => {
+    service.setCurrentUser({ id: 1, first_name: 'Amina', last_name: 'Zulu' });
+    service.logout().subscribe({ error: (error) => expect(error.status).toBe(500) });
+    http.expectOne('/api/v1/auth/csrf/').flush({ csrf_token: 'csrf-token-a' });
+    http.expectOne('/api/v1/auth/logout/').flush({ detail: 'audit unavailable' }, { status: 500, statusText: 'Server Error' });
+    expect(service.currentUser()).toBeNull();
+    expect(service.sessionLoaded()).toBe(true);
   });
 
   it('does not refresh CSRF after failed activation', () => {
@@ -141,5 +152,31 @@ describe('CommunityAuthService', () => {
     request.flush({ status: 'EMAIL_UPDATED', detail: 'Your email address has been verified and updated.' });
     expect(localStorage.length).toBe(0);
     expect(sessionStorage.length).toBe(0);
+  });
+
+  it('does not let a current-user response restore identity after clearing state', () => {
+    service.loadCurrentUser().subscribe((user) => expect(user).toBeNull());
+    const request = http.expectOne('/api/v1/community/me/');
+    service.clearCurrentUser();
+    request.flush({ id: 1, first_name: 'Stale', last_name: 'User' });
+    expect(service.currentUser()).toBeNull();
+  });
+
+  it('does not let an older current-user failure clear newer identity', () => {
+    service.loadCurrentUser().subscribe({ error: () => undefined });
+    const request = http.expectOne('/api/v1/community/me/');
+    service.setCurrentUser({ id: 2, first_name: 'New', last_name: 'User' });
+    request.flush({ detail: 'unavailable' }, { status: 500, statusText: 'Server Error' });
+    expect(service.currentUser()).toEqual({ id: 2, first_name: 'New', last_name: 'User' });
+  });
+
+  it('invalidates an in-flight current-user request when logout begins', () => {
+    service.loadCurrentUser().subscribe((user) => expect(user).toBeNull());
+    const currentUser = http.expectOne('/api/v1/community/me/');
+    service.logout().subscribe();
+    http.expectOne('/api/v1/auth/csrf/').flush({ csrf_token: 'csrf-token-a' });
+    currentUser.flush({ id: 1, first_name: 'Stale', last_name: 'User' });
+    http.expectOne('/api/v1/auth/logout/').flush(null, { status: 204, statusText: 'No Content' });
+    expect(service.currentUser()).toBeNull();
   });
 });
