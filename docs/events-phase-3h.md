@@ -1,8 +1,8 @@
 # Events Phase 3H - Community Attendee Discovery
 
-Status: **Approved requirements; Community implementation not started.** The
-API contract in [EVENTS_PHASE_3H](../../elevate-mk-api/docs/EVENTS_PHASE_3H.md)
-is authoritative.
+Status: **API Phase 3H.5 implemented; Community attendee-discovery UI remains
+pending.** The API contract in
+[EVENTS_PHASE_3H](../../elevate-mk-api/docs/EVENTS_PHASE_3H.md) is authoritative.
 
 ## Approved member experience
 
@@ -42,7 +42,8 @@ eligibility or privacy rules locally. Protected responses must use the API's
 private/no-store and throttled session boundary. Late responses must not
 repopulate data after logout or loss of Community eligibility.
 
-This phase does not implement UI or API functionality. Phase 3F personal
+This phase does not implement Community UI functionality. The API preview and
+attendee-list endpoints are implemented in the API repository. Phase 3F personal
 participation and ticket behavior remains unchanged. Mobile, check-in and
 verified attendance remain outside scope. AUTH-001 remains an accepted risk
 and Django Admin remains unchanged.

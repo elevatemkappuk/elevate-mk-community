@@ -1,8 +1,9 @@
 # Community Events Technical Guide
 
-Phase 3H attendee-discovery requirements and the planned Community boundary
-are documented in [events-phase-3h.md](events-phase-3h.md). The API remains
-authoritative; no Phase 3H attendee functionality is implemented yet.
+Phase 3H attendee-discovery requirements and the Community boundary are
+documented in [events-phase-3h.md](events-phase-3h.md). The API remains
+authoritative; its Phase 3H.5 attendee preview and attendee-list endpoints are
+implemented, while Community UI integration remains pending.
 
 Status: **Phase 3F.13–3F.16 Community participation and ticketing implemented
 in source; selected local evidence is recorded below. Automated suites,

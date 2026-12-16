@@ -101,7 +101,11 @@ list contract does not provide cover-media references, so list cards normally
 use a branded fallback and do not fetch detail data per card. Detail pages
 consume authorized media preview URLs when returned.
 
-Viewing, sharing or calendaring an Event does not register a person. Saved Events, attendee lists/counts, payments and networking remain deferred; Phase 3F participation and ticketing are implemented in source and remain subject to the acceptance gates below.
+Viewing, sharing or calendaring an Event does not register a person. Saved
+Events, payments and networking remain deferred. The API now provides the
+Phase 3H.5 attendee preview and attendee-list read contracts; Community UI
+integration remains pending. Phase 3F participation and ticketing are
+implemented in source and remain subject to the acceptance gates below.
 
 ## Future functionality
 
