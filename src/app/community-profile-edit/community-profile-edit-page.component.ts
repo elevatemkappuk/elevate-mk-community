@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, ElementRef, OnInit, ViewChild, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, OnInit, ViewChild, inject, signal } from '@angular/core';
 import { ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { forkJoin, of, Subscription } from 'rxjs';
 
 import {
   CommunityProfileOptions,
@@ -46,7 +46,7 @@ type ProfileForm = FormGroup<{
   styleUrl: './community-profile-edit-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class CommunityProfileEditPageComponent implements OnInit {
+export class CommunityProfileEditPageComponent implements OnInit, OnDestroy {
   private readonly profileService = inject(CommunityProfileService);
   private readonly auth = inject(CommunityAuthService);
   private readonly router = inject(Router);
@@ -87,13 +87,26 @@ export class CommunityProfileEditPageComponent implements OnInit {
   readonly uploadingPhoto = signal(false);
   readonly removingPhoto = signal(false);
   readonly photoError = signal<string | null>(null);
+  readonly attendanceVisibilityControl = new FormControl(true, { nonNullable: true });
+  readonly attendanceLoading = signal(true);
+  private authEpochSubscription?: Subscription;
 
   @ViewChild('photoInput') private photoInput?: ElementRef<HTMLInputElement>;
 
   ngOnInit(): void {
+    this.authEpochSubscription?.unsubscribe();
+    this.authEpochSubscription = this.auth.authenticationEpoch$.subscribe(() => {
+      this.profile.set(null);
+      this.options.set(null);
+      this.loading.set(false);
+      this.attendanceLoading.set(false);
+      this.saving.set(false);
+      this.loadError.set(true);
+    });
+    this.attendanceLoading.set(true);
     this.reviewContext.set(history.state?.review === true);
-    forkJoin({ profile: this.profileService.getProfile(), options: this.profileService.getProfileOptions() }).subscribe({
-      next: ({ profile, options }) => {
+    forkJoin({ profile: this.profileService.getProfile(), options: this.profileService.getProfileOptions(), attendance: this.profileService.getAttendanceVisibility() }).subscribe({
+      next: ({ profile, options, attendance }) => {
         if (!this.hasPrivacyValues(profile)) {
           this.loadError.set(true);
           this.loading.set(false);
@@ -101,6 +114,9 @@ export class CommunityProfileEditPageComponent implements OnInit {
         }
         this.profile.set(profile);
         this.options.set(options);
+        this.attendanceVisibilityControl.setValue(attendance.attendance_visible, { emitEvent: false });
+        this.attendanceVisibilityControl.markAsPristine();
+        this.attendanceLoading.set(false);
         this.form.patchValue({
           person: profile.person,
           community: {
@@ -121,9 +137,16 @@ export class CommunityProfileEditPageComponent implements OnInit {
         });
         this.loading.set(false);
       },
-      error: () => { this.loadError.set(true); this.loading.set(false); },
+      error: (error) => {
+        if (error?.status === 401) this.auth.clearCurrentUser();
+        this.attendanceLoading.set(false);
+        this.loadError.set(true);
+        this.loading.set(false);
+      },
     });
   }
+
+  ngOnDestroy(): void { this.authEpochSubscription?.unsubscribe(); }
 
   private hasPrivacyValues(profile: CommunityProfileResponse): boolean {
     return [profile.community.directory_visible, profile.community.email_visible, profile.community.mobile_visible]
@@ -145,7 +168,7 @@ export class CommunityProfileEditPageComponent implements OnInit {
   }
 
   save(): void {
-    if (this.saving() || this.loading()) return;
+    if (this.saving() || this.loading() || this.attendanceLoading()) return;
     this.form.markAllAsTouched();
     if (this.form.invalid) return;
     const value = this.form.getRawValue();
@@ -154,6 +177,9 @@ export class CommunityProfileEditPageComponent implements OnInit {
       this.saveError.set('We could not confirm your Connect privacy settings. Please reload your profile and try again.');
       return;
     }
+    const attendanceChanged = this.attendanceVisibilityControl.dirty;
+    const profileChanged = this.form.dirty || !attendanceChanged;
+    if (!profileChanged && !attendanceChanged) return;
     this.saving.set(true);
     this.saveError.set(null);
     const payload: CommunityProfilePatch = {
@@ -167,13 +193,40 @@ export class CommunityProfileEditPageComponent implements OnInit {
       skills: value.skills,
       interests: value.interests,
     };
-    this.profileService.updateProfile(payload).subscribe({
-      next: (profile) => this.afterSave(profile),
+    const profileRequest = profileChanged
+      ? this.profileService.updateProfile(payload)
+      : of(this.profile());
+    profileRequest.subscribe({
+      next: (profile) => {
+        if (profile) this.profile.set(profile);
+        if (profileChanged) this.form.markAsPristine();
+        if (attendanceChanged) {
+          this.profileService.updateAttendanceVisibility(this.attendanceVisibilityControl.value).subscribe({
+            next: (attendance) => {
+              this.attendanceVisibilityControl.setValue(attendance.attendance_visible, { emitEvent: false });
+              this.attendanceVisibilityControl.markAsPristine();
+              this.afterSave(profile ?? this.profile());
+            },
+            error: (error) => {
+              if (error?.status === 401) this.auth.clearCurrentUser();
+              this.saving.set(false);
+              this.saveError.set(this.apiMessage(error));
+            },
+          });
+          return;
+        }
+        this.afterSave(profile ?? this.profile());
+      },
       error: (error) => { this.saving.set(false); this.saveError.set(this.apiMessage(error)); },
     });
   }
 
-  private afterSave(profile: CommunityProfileResponse): void {
+  private afterSave(profile: CommunityProfileResponse | null): void {
+    if (!profile) {
+      this.saving.set(false);
+      this.saveError.set('We could not confirm your profile settings. Please reload your profile and try again.');
+      return;
+    }
     if (this.reviewAcknowledgement() && profile.community.review_required) {
       this.profileService.acknowledgeProfileReview().subscribe({
         next: () => {

@@ -55,8 +55,11 @@ The dedicated attendee page uses the server-side `q`, `page` and `page_size`
 contract for trimmed, case-insensitive search across permitted name, job title
 and company fields. Search is limited to 100 characters, resets pagination,
 and preserves the Community count independently of filtered visible profiles.
-Member preference mutation controls and later attendee-discovery hardening
-remain outside this milestone. Phase 3F personal
+Members can manage their global attendance preference from My Profile through
+the dedicated attendance-visibility API. The UI keeps directory visibility
+independent, does not calculate per-Event effective visibility, and leaves
+per-Event preference controls and later attendee-discovery hardening outside
+this milestone. Phase 3F personal
 participation and ticket behavior remains unchanged. Mobile, check-in and
 verified attendance remain outside scope. AUTH-001 remains an accepted risk
 and Django Admin remains unchanged. Automated tests and browser/UAT

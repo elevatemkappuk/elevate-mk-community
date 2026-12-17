@@ -105,7 +105,9 @@ Viewing, sharing or calendaring an Event does not register a person. Saved
 Events, payments and networking remain deferred. The Community Event detail
 now shows the backend-authoritative attendee preview and links to the
 dedicated attendee page when discovery is enabled. Search and pagination
-controls and member preference mutation remain deferred. Phase 3F participation and ticketing are
+controls are implemented on the dedicated page, and members can manage their
+global attendance visibility from My Profile. Per-Event preference controls
+remain deferred. Phase 3F participation and ticketing are
 implemented in source and remain subject to the acceptance gates below.
 
 ## Future functionality

@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { of, Subject, throwError } from 'rxjs';
 
 import { CommunityAuthService } from '../api/community-auth.service';
 import { CommunityProfileResponse, CommunityProfileService } from '../api/community-profile.service';
@@ -29,16 +29,22 @@ describe('CommunityProfileEditPageComponent', () => {
     getProfile: ReturnType<typeof vi.fn>;
     getProfileOptions: ReturnType<typeof vi.fn>;
     updateProfile: ReturnType<typeof vi.fn>;
+    getAttendanceVisibility: ReturnType<typeof vi.fn>;
+    updateAttendanceVisibility: ReturnType<typeof vi.fn>;
     acknowledgeProfileReview: ReturnType<typeof vi.fn>;
     uploadProfilePhoto: ReturnType<typeof vi.fn>;
     removeProfilePhoto: ReturnType<typeof vi.fn>;
   };
+  let authenticationEpoch$: Subject<number>;
 
   beforeEach(async () => {
+    authenticationEpoch$ = new Subject<number>();
     profileService = {
       getProfile: vi.fn(() => of(profile)),
       getProfileOptions: vi.fn(() => of(options)),
       updateProfile: vi.fn(() => of(profile)),
+      getAttendanceVisibility: vi.fn(() => of({ attendance_visible: true })),
+      updateAttendanceVisibility: vi.fn(() => of({ attendance_visible: true })),
       acknowledgeProfileReview: vi.fn(() => of({ review_required: false })),
       uploadProfilePhoto: vi.fn(() => of(profile)),
       removeProfilePhoto: vi.fn(() => of(profile)),
@@ -48,7 +54,7 @@ describe('CommunityProfileEditPageComponent', () => {
       providers: [
         provideRouter([{ path: 'community/profile', component: CommunityProfileEditPageComponent }]),
         { provide: CommunityProfileService, useValue: profileService },
-        { provide: CommunityAuthService, useValue: { logout: vi.fn(() => of(void 0)) } },
+        { provide: CommunityAuthService, useValue: { authenticationEpoch$: authenticationEpoch$.asObservable(), clearCurrentUser: vi.fn(), logout: vi.fn(() => of(void 0)) } },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(CommunityProfileEditPageComponent);
@@ -67,7 +73,7 @@ describe('CommunityProfileEditPageComponent', () => {
     const element = fixture.nativeElement as HTMLElement;
     expect(element.querySelector('a.back-profile-link[href="/community/profile"]')).not.toBeNull();
     expect(element.querySelector('#edit-profile-title')?.textContent).toContain('Edit profile');
-    expect(element.querySelectorAll('fieldset.profile-form-card').length).toBe(6);
+    expect(element.querySelectorAll('fieldset.profile-form-card').length).toBe(7);
     expect(element.querySelector('.form-actions .primary-action')).not.toBeNull();
     expect(element.querySelector('.photo-section app-profile-avatar .profile-avatar--placeholder')).not.toBeNull();
     expect(element.querySelector('.selections-card')).not.toBeNull();
@@ -104,6 +110,86 @@ describe('CommunityProfileEditPageComponent', () => {
     expect(component.form.controls.community.value).toEqual(expect.objectContaining({ directory_visible: false, email_visible: true, mobile_visible: true }));
     expect(element.textContent).toContain('Non-connected members follow this setting. Accepted connections can see it automatically.');
     expect(element.textContent).toContain('Accepted connections can see available contact details automatically while the connection is active.');
+  });
+
+  it('loads the global attendance preference separately from Connect visibility', () => {
+    profileService.getAttendanceVisibility.mockReturnValue(of({ attendance_visible: false }));
+    fixture = TestBed.createComponent(CommunityProfileEditPageComponent);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    expect((element.querySelector('#attendance-visible') as HTMLInputElement).checked).toBe(false);
+    expect(element.textContent).toContain('Show my Event attendance');
+    expect(element.textContent).toContain('This is separate from whether your profile is discoverable in Connect.');
+  });
+
+  it('saves only the attendance endpoint when the global preference is the only change', () => {
+    const component = fixture.componentInstance;
+    component.attendanceVisibilityControl.setValue(false);
+    component.attendanceVisibilityControl.markAsDirty();
+    component.save();
+    expect(profileService.updateProfile).not.toHaveBeenCalled();
+    expect(profileService.updateAttendanceVisibility).toHaveBeenCalledWith(false);
+  });
+
+  it('can enable a stored opt-out through the dedicated endpoint', () => {
+    profileService.getAttendanceVisibility.mockReturnValue(of({ attendance_visible: false }));
+    fixture = TestBed.createComponent(CommunityProfileEditPageComponent);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    component.attendanceVisibilityControl.setValue(true);
+    component.attendanceVisibilityControl.markAsDirty();
+    component.save();
+    expect(profileService.updateAttendanceVisibility).toHaveBeenCalledWith(true);
+  });
+
+  it('keeps directory visibility in the existing profile request when both preferences change', () => {
+    const component = fixture.componentInstance;
+    component.form.controls.community.controls.directory_visible.setValue(true);
+    component.form.controls.community.controls.directory_visible.markAsDirty();
+    component.attendanceVisibilityControl.setValue(false);
+    component.attendanceVisibilityControl.markAsDirty();
+    component.save();
+    expect(profileService.updateProfile).toHaveBeenCalledWith(expect.objectContaining({
+      community: expect.objectContaining({ directory_visible: true }),
+    }));
+    expect(profileService.updateAttendanceVisibility).toHaveBeenCalledWith(false);
+  });
+
+  it('preserves the attendance draft and reports a failed preference update', () => {
+    profileService.updateAttendanceVisibility.mockReturnValue(throwError(() => ({ status: 500, body: {} })));
+    const component = fixture.componentInstance;
+    component.attendanceVisibilityControl.setValue(false);
+    component.attendanceVisibilityControl.markAsDirty();
+    component.save();
+    expect(component.attendanceVisibilityControl.value).toBe(false);
+    expect(component.attendanceVisibilityControl.dirty).toBe(true);
+    expect(component.saveError()).toContain('could not save your profile');
+  });
+
+  it('prevents duplicate attendance submissions while the first save is pending', () => {
+    const pending = new Subject<{ attendance_visible: boolean }>();
+    profileService.updateAttendanceVisibility.mockReturnValue(pending);
+    const component = fixture.componentInstance;
+    component.attendanceVisibilityControl.setValue(false);
+    component.attendanceVisibilityControl.markAsDirty();
+    component.save();
+    component.save();
+    expect(profileService.updateAttendanceVisibility).toHaveBeenCalledOnce();
+    pending.next({ attendance_visible: false });
+  });
+
+  it('clears the loaded profile when the Community authentication epoch changes', () => {
+    authenticationEpoch$.next(1);
+    expect(fixture.componentInstance.profile()).toBeNull();
+    expect(fixture.componentInstance.loadError()).toBe(true);
+  });
+
+  it('fails closed when the attendance preference cannot be loaded', () => {
+    profileService.getAttendanceVisibility.mockReturnValue(throwError(() => ({ status: 403, body: {} })));
+    fixture = TestBed.createComponent(CommunityProfileEditPageComponent);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.loadError()).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('load your profile');
   });
 
   it('uses API privacy values without inventing a visible default', () => {

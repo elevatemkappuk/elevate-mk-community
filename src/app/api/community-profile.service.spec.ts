@@ -60,6 +60,21 @@ describe('CommunityProfileService', () => {
     request.flush({ review_required: false });
   });
 
+  it('loads and updates global attendance visibility through its dedicated endpoints', () => {
+    service.getAttendanceVisibility().subscribe();
+    let request = http.expectOne('/api/v1/community/profile/attendance-visibility/');
+    expect(request.request.method).toBe('GET');
+    expect(request.request.withCredentials).toBe(true);
+    request.flush({ attendance_visible: true });
+
+    service.updateAttendanceVisibility(false).subscribe();
+    request = http.expectOne('/api/v1/community/profile/attendance-visibility/');
+    expect(request.request.method).toBe('PATCH');
+    expect(request.request.body).toEqual({ attendance_visible: false });
+    expect(request.request.withCredentials).toBe(true);
+    request.flush({ attendance_visible: false });
+  });
+
   it('uploads a photo as FormData without forcing the multipart Content-Type', () => {
     const photo = new File(['photo'], 'avatar.webp', { type: 'image/webp' });
     service.uploadProfilePhoto(photo).subscribe();

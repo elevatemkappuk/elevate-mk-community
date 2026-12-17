@@ -6,8 +6,9 @@ authoritative; its Phase 3H.5 attendee preview and attendee-list endpoints,
 the Event-detail preview and the dedicated attendee page are implemented at
 source level. Search and pagination are implemented on the dedicated attendee
 page through the server-side API contract; the frontend does not filter
-attendee identities locally. Member preference mutation and browser acceptance
-remain deferred.
+attendee identities locally. The My Profile privacy experience also exposes
+the global attendance preference through the dedicated API endpoints; per-Event
+preference controls and browser acceptance remain deferred.
 
 Following API Decision 51, new Community profiles are attendance-visible by
 default. The UI continues to render only API-authorized projections: confirmed
