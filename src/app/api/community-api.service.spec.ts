@@ -101,6 +101,15 @@ describe('CommunityApiService', () => {
     request.flush({ discovery_enabled: true, confirmed_count: 2, community_confirmed_count: 1, count: 0, next: null, previous: null, results: [] });
   });
 
+  it('sends trimmed attendee search and server pagination parameters', () => {
+    service.getEventAttendees('event-1', { q: '  Helen Amoako  ', page: 2 }).subscribe();
+    const request = http.expectOne((candidate) => candidate.url === '/api/v1/community/events/event-1/attendees/'
+      && candidate.params.get('q') === 'Helen Amoako'
+      && candidate.params.get('page') === '2');
+    expect(request.request.withCredentials).toBe(true);
+    request.flush({ discovery_enabled: true, confirmed_count: 4, community_confirmed_count: 2, count: 2, next: null, previous: 'previous', results: [] });
+  });
+
   it('loads a Community post detail by encoded public id', () => {
     service.getCommunityPost('post/one').subscribe();
     const request = http.expectOne('/api/v1/community/posts/post%2Fone/');

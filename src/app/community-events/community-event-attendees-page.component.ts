@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { Subscription, forkJoin } from 'rxjs';
+import { Subscription, debounceTime, distinctUntilChanged, forkJoin } from 'rxjs';
 
 import { CommunityApiError, CommunityAuthService } from '../api/community-auth.service';
 import { CommunityApiService, CommunityEventDetail, CommunityEventAttendeePage } from '../api/community-api.service';
@@ -11,7 +12,7 @@ type AttendeePageError = 'unavailable' | 'server';
 
 @Component({
   selector: 'app-community-event-attendees-page',
-  imports: [CommunityHeaderComponent, CommunityEventAttendeeCardComponent, RouterLink],
+  imports: [CommunityHeaderComponent, CommunityEventAttendeeCardComponent, RouterLink, ReactiveFormsModule],
   templateUrl: './community-event-attendees-page.component.html',
   styleUrl: './community-event-attendees-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -22,13 +23,19 @@ export class CommunityEventAttendeesPageComponent implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private requestSubscription?: Subscription;
   private authEpochSubscription?: Subscription;
+  private searchSubscription?: Subscription;
   private requestSequence = 0;
+  private readonly pageSize = 20;
 
   readonly event = signal<CommunityEventDetail | null>(null);
   readonly attendees = signal<CommunityEventAttendeePage | null>(null);
   readonly loading = signal(true);
   readonly error = signal<AttendeePageError | null>(null);
   readonly signingOut = signal(false);
+  readonly page = signal(1);
+  readonly hasNext = signal(false);
+  readonly hasPrevious = signal(false);
+  readonly searchControl = new FormControl('', { nonNullable: true });
 
   ngOnInit(): void {
     this.authEpochSubscription = this.auth.authenticationEpoch$.subscribe(() => {
@@ -39,15 +46,40 @@ export class CommunityEventAttendeesPageComponent implements OnInit, OnDestroy {
       this.loading.set(false);
       this.error.set('unavailable');
     });
+    this.searchSubscription = this.searchControl.valueChanges.pipe(
+      debounceTime(350),
+      distinctUntilChanged(),
+    ).subscribe((value) => {
+      this.page.set(1);
+      this.loadAttendees(this.route.snapshot.paramMap.get('eventId'), 1, value);
+    });
     this.load(this.route.snapshot.paramMap.get('eventId'));
   }
 
   ngOnDestroy(): void {
     this.requestSubscription?.unsubscribe();
     this.authEpochSubscription?.unsubscribe();
+    this.searchSubscription?.unsubscribe();
   }
 
   retry(): void { this.load(this.route.snapshot.paramMap.get('eventId')); }
+
+  clearSearch(): void {
+    this.searchControl.setValue('', { emitEvent: false });
+    this.page.set(1);
+    this.loadAttendees(this.route.snapshot.paramMap.get('eventId'), 1, '');
+  }
+
+  goToPage(page: number): void {
+    if (page < 1 || (page > this.page() && !this.hasNext()) || (page < this.page() && !this.hasPrevious())) return;
+    this.page.set(page);
+    this.loadAttendees(this.route.snapshot.paramMap.get('eventId'), page, this.searchControl.value);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  hasSearch(): boolean { return Boolean(this.searchControl.value.trim()); }
+
+  totalPages(): number { return Math.max(1, Math.ceil((this.attendees()?.count ?? 0) / this.pageSize)); }
 
   signOut(): void {
     if (this.signingOut()) return;
@@ -90,6 +122,9 @@ export class CommunityEventAttendeesPageComponent implements OnInit, OnDestroy {
     this.requestSubscription?.unsubscribe();
     this.event.set(null);
     this.attendees.set(null);
+    this.page.set(1);
+    this.hasNext.set(false);
+    this.hasPrevious.set(false);
     this.loading.set(true);
     this.error.set(null);
     if (!publicId) {
@@ -102,6 +137,34 @@ export class CommunityEventAttendeesPageComponent implements OnInit, OnDestroy {
         if (sequence !== this.requestSequence || epoch !== this.auth.getAuthenticationEpoch()) return;
         this.event.set(response.event);
         this.attendees.set(response.attendees);
+        this.hasNext.set(Boolean(response.attendees.next));
+        this.hasPrevious.set(Boolean(response.attendees.previous));
+        this.loading.set(false);
+      },
+      error: (error: CommunityApiError) => {
+        if (error.status === 401) this.auth.clearCurrentUser();
+        if (sequence !== this.requestSequence || epoch !== this.auth.getAuthenticationEpoch()) return;
+        this.loading.set(false);
+        this.error.set(error.status === 403 || error.status === 404 ? 'unavailable' : 'server');
+      },
+    });
+  }
+
+  private loadAttendees(publicId: string | null, page: number, query: string): void {
+    if (!publicId || this.loading() && !this.event()) return;
+    const sequence = ++this.requestSequence;
+    const epoch = this.auth.getAuthenticationEpoch();
+    this.requestSubscription?.unsubscribe();
+    this.attendees.set(null);
+    this.loading.set(true);
+    this.error.set(null);
+    this.requestSubscription = this.api.getEventAttendees(publicId, { q: query, page }).subscribe({
+      next: (response) => {
+        if (sequence !== this.requestSequence || epoch !== this.auth.getAuthenticationEpoch()) return;
+        this.attendees.set(response);
+        this.page.set(page);
+        this.hasNext.set(Boolean(response.next));
+        this.hasPrevious.set(Boolean(response.previous));
         this.loading.set(false);
       },
       error: (error: CommunityApiError) => {

@@ -13,7 +13,6 @@ import { CommunityDirectoryPageComponent } from './community-directory/community
 import { CommunityDirectoryProfilePageComponent } from './community-directory/community-directory-profile-page.component';
 import { CommunityEmailChangeVerifyPageComponent } from './community-email-change-verify/community-email-change-verify-page.component';
 import { CommunityEventsPageComponent } from './community-events/community-events-page.component';
-import { CommunityEventDetailPageComponent } from './community-events/community-event-detail-page.component';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'join' },
@@ -31,7 +30,7 @@ export const routes: Routes = [
   { path: 'community/my-events', loadComponent: () => import('./community-my-events/community-my-events-page.component').then((module) => module.CommunityMyEventsPageComponent), canActivate: [communityAuthGuard] },
   { path: 'community/events/:eventId/attendees', loadComponent: () => import('./community-events/community-event-attendees-page.component').then((module) => module.CommunityEventAttendeesPageComponent), canActivate: [communityAuthGuard] },
   { path: 'community/events/:eventId/ticket', loadComponent: () => import('./community-ticket/community-ticket-page.component').then((module) => module.CommunityTicketPageComponent), canActivate: [communityAuthGuard] },
-  { path: 'community/events/:eventId', component: CommunityEventDetailPageComponent, canActivate: [communityAuthGuard] },
+  { path: 'community/events/:eventId', loadComponent: () => import('./community-events/community-event-detail-page.component').then((module) => module.CommunityEventDetailPageComponent), canActivate: [communityAuthGuard] },
   { path: 'community/event-series/:resourceId', loadComponent: () => import('./community-events/community-related-resource-page.component').then((module) => module.CommunityRelatedResourcePageComponent), data: { resource: 'series' }, canActivate: [communityAuthGuard] },
   { path: 'community/speakers/:resourceId', loadComponent: () => import('./community-events/community-related-resource-page.component').then((module) => module.CommunityRelatedResourcePageComponent), data: { resource: 'speaker' }, canActivate: [communityAuthGuard] },
   { path: 'community/sponsors/:resourceId', loadComponent: () => import('./community-events/community-related-resource-page.component').then((module) => module.CommunityRelatedResourcePageComponent), data: { resource: 'sponsor' }, canActivate: [communityAuthGuard] },

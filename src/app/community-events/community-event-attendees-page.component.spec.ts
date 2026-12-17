@@ -53,4 +53,62 @@ describe('CommunityEventAttendeesPageComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('0 Community members going');
     expect(fixture.nativeElement.textContent).toContain('No attendee profiles are visible');
   });
+
+  it('debounces server search, resets to page one and provides an accessible clear action', () => {
+    vi.useFakeTimers();
+    try {
+      const { fixture, api } = setup();
+      fixture.componentInstance.searchControl.setValue('  Helen  ');
+      vi.advanceTimersByTime(350);
+      fixture.detectChanges();
+      expect(api.getEventAttendees).toHaveBeenLastCalledWith('event-1', { q: '  Helen  ', page: 1 });
+      expect(fixture.nativeElement.querySelector('.event-attendees-search__clear')?.getAttribute('aria-label')).toBe('Clear attendee search');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('cancels older attendee requests so stale responses cannot replace newer results', () => {
+    vi.useFakeTimers();
+    try {
+      const { fixture, api } = setup();
+      const older = new Subject<CommunityEventAttendeePage>();
+      const newer = new Subject<CommunityEventAttendeePage>();
+      api.getEventAttendees.mockReturnValueOnce(older).mockReturnValueOnce(newer);
+      fixture.componentInstance.searchControl.setValue('Older');
+      vi.advanceTimersByTime(350);
+      fixture.componentInstance.searchControl.setValue('Newer');
+      vi.advanceTimersByTime(350);
+      newer.next({ discovery_enabled: true, confirmed_count: 2, community_confirmed_count: 1, count: 1, next: null, previous: null, results: [{ directory_id: 'new-directory', profile_url: '/api/v1/community/directory/new-directory/', first_name: 'New', last_name: 'Result', photo_url: null, professional: { job_title: 'Consultant', company: 'Elevate' } }] });
+      older.next({ discovery_enabled: true, confirmed_count: 2, community_confirmed_count: 1, count: 1, next: null, previous: null, results: [{ directory_id: 'old-directory', profile_url: '/api/v1/community/directory/old-directory/', first_name: 'Old', last_name: 'Result', photo_url: null, professional: { job_title: 'Consultant', company: 'Elevate' } }] });
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('New Result');
+      expect(fixture.nativeElement.textContent).not.toContain('Old Result');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('uses backend pagination and distinguishes no search matches from no visible profiles', () => {
+    const { fixture, api } = setup({ discovery_enabled: true, confirmed_count: 4, community_confirmed_count: 2, count: 21, next: 'next', previous: null, results: [{ directory_id: 'directory-1', profile_url: '/api/v1/community/directory/directory-1/', first_name: 'Amina', last_name: 'Khan', photo_url: null, professional: { job_title: 'Consultant', company: 'Elevate' } }] });
+    expect(fixture.nativeElement.textContent).toContain('Page 1 of 2');
+    const next = fixture.nativeElement.querySelector('.event-attendees-pagination button:last-child') as HTMLButtonElement;
+    next.click();
+    fixture.detectChanges();
+    expect(api.getEventAttendees).toHaveBeenLastCalledWith('event-1', { q: '', page: 2 });
+  });
+
+  it('distinguishes no search matches from no visible profiles', () => {
+    vi.useFakeTimers();
+    try {
+      const { fixture, api } = setup();
+      api.getEventAttendees.mockReturnValueOnce(of({ discovery_enabled: true, confirmed_count: 4, community_confirmed_count: 2, count: 0, next: null, previous: null, results: [] }));
+      fixture.componentInstance.searchControl.setValue('Nobody');
+      vi.advanceTimersByTime(350);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('No attendees match your search.');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

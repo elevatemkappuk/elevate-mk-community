@@ -51,8 +51,12 @@ repopulate data after logout or loss of Community eligibility.
 The Community Event-detail preview and dedicated attendee page consume the
 API preview/list projections and display only backend-authorized fields,
 including the Community member count and the separate visible-profile count.
-Search and pagination controls, member preference mutation controls and later
-attendee-discovery hardening remain outside this milestone. Phase 3F personal
+The dedicated attendee page uses the server-side `q`, `page` and `page_size`
+contract for trimmed, case-insensitive search across permitted name, job title
+and company fields. Search is limited to 100 characters, resets pagination,
+and preserves the Community count independently of filtered visible profiles.
+Member preference mutation controls and later attendee-discovery hardening
+remain outside this milestone. Phase 3F personal
 participation and ticket behavior remains unchanged. Mobile, check-in and
 verified attendance remain outside scope. AUTH-001 remains an accepted risk
 and Django Admin remains unchanged. Automated tests and browser/UAT

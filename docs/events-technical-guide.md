@@ -4,8 +4,10 @@ Phase 3H attendee-discovery requirements and the Community boundary are
 documented in [events-phase-3h.md](events-phase-3h.md). The API remains
 authoritative; its Phase 3H.5 attendee preview and attendee-list endpoints,
 the Event-detail preview and the dedicated attendee page are implemented at
-source level. Search/pagination controls, member preference mutation and
-browser acceptance remain deferred.
+source level. Search and pagination are implemented on the dedicated attendee
+page through the server-side API contract; the frontend does not filter
+attendee identities locally. Member preference mutation and browser acceptance
+remain deferred.
 
 Following API Decision 51, new Community profiles are attendance-visible by
 default. The UI continues to render only API-authorized projections: confirmed

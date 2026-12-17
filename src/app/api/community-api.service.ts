@@ -389,8 +389,12 @@ export class CommunityApiService {
   getEventAttendeePreview(publicId: string): Observable<CommunityEventAttendeePreview> {
     return this.http.get<CommunityEventAttendeePreview>(`${this.apiConfig.apiBaseUrl}/community/events/${encodeURIComponent(publicId)}/attendees/preview/`, { withCredentials: true });
   }
-  getEventAttendees(publicId: string): Observable<CommunityEventAttendeePage> {
-    return this.http.get<CommunityEventAttendeePage>(`${this.apiConfig.apiBaseUrl}/community/events/${encodeURIComponent(publicId)}/attendees/`, { withCredentials: true });
+  getEventAttendees(publicId: string, query: { q?: string; page?: number; page_size?: number } = {}): Observable<CommunityEventAttendeePage> {
+    let params = new HttpParams();
+    if (query.q?.trim()) params = params.set('q', query.q.trim());
+    if (query.page && query.page > 1) params = params.set('page', query.page);
+    if (query.page_size && query.page_size !== 20) params = params.set('page_size', query.page_size);
+    return this.http.get<CommunityEventAttendeePage>(`${this.apiConfig.apiBaseUrl}/community/events/${encodeURIComponent(publicId)}/attendees/`, { params, withCredentials: true });
   }
   getEventTicket(publicId: string): Observable<CommunityTicketProjection> {
     return this.http.get<CommunityTicketProjection>(`${this.apiConfig.apiBaseUrl}/community/events/${encodeURIComponent(publicId)}/ticket/`, { withCredentials: true });
