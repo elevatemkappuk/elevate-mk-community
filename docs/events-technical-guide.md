@@ -1,5 +1,11 @@
 # Community Events Technical Guide
 
+Phase 3H checkpoint: attendee preview/page, search and pagination, global and
+per-Event visibility controls, and dedicated attendance throttling are
+implemented. Manual functional acceptance was reported successful. Automated
+tests were added but not executed under the pre-Phase-9 policy; browser/UAT,
+independent security and concurrency acceptance remain deferred.
+
 Phase 3H attendee-discovery requirements and the Community boundary are
 documented in [events-phase-3h.md](events-phase-3h.md). The API remains
 authoritative; its Phase 3H.5 attendee preview and attendee-list endpoints,

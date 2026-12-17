@@ -1,8 +1,15 @@
 # Events Phase 3H - Community Attendee Discovery
 
-Status: **API Phase 3H.5 and Community Event-detail preview/page implemented at
-source level.** The API contract in
+Status: **Phase 3H Community functional implementation checkpoint complete.**
+The API contract in
 [EVENTS_PHASE_3H](../../elevate-mk-api/docs/EVENTS_PHASE_3H.md) is authoritative.
+
+The Event-detail preview, dedicated attendee page, server-side search and
+pagination, global and per-Event attendance visibility controls, and
+independent attendance-preference throttling are implemented. Manual functional
+acceptance for this checkpoint was reported successful. Automated tests were
+added but not executed under the repository's pre-Phase-9 testing policy;
+browser/UAT, independent security and concurrency acceptance remain deferred.
 
 ## Approved member experience
 
