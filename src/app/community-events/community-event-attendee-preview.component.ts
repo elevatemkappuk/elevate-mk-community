@@ -39,12 +39,12 @@ export class CommunityEventAttendeePreviewComponent implements OnChanges, OnDest
 
   attendeeCards(): CommunityAttendee[] { return this.preview()?.attendees ?? []; }
 
-  confirmedCountLabel(): string {
-    const count = this.preview()?.confirmed_count;
-    return count === null || count === undefined ? '' : `${count} confirmed registration${count === 1 ? '' : 's'}`;
+  communityConfirmedCountLabel(): string {
+    const count = this.preview()?.community_confirmed_count;
+    return count === null || count === undefined ? '' : `${count} Community member${count === 1 ? '' : 's'} going`;
   }
 
-  attendeeLinkLabel(): string { return this.preview()?.has_more ? 'View all attendees' : 'View attendees'; }
+  attendeeLinkLabel(): string { return 'View attendees'; }
 
   private load(): void {
     if (!this.eventPublicId) {

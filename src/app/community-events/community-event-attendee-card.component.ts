@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 import { CommunityAttendee } from '../api/community-api.service';
 import { ProfileAvatarComponent } from '../shared/ui/profile-avatar/profile-avatar.component';
 
 @Component({
   selector: 'app-community-event-attendee-card',
-  imports: [ProfileAvatarComponent],
+  imports: [ProfileAvatarComponent, RouterLink],
   templateUrl: './community-event-attendee-card.component.html',
   styleUrl: './community-event-attendee-card.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

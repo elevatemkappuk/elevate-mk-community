@@ -10,7 +10,11 @@ browser acceptance remain deferred.
 Following API Decision 51, new Community profiles are attendance-visible by
 default. The UI continues to render only API-authorized projections: confirmed
 counts remain visible when discovery is enabled even if no attendee identities
-are disclosed, and the frontend does not infer visibility locally.
+are disclosed, and the frontend does not infer visibility locally. Following
+Decision 52, attendee preview and list responses also provide
+`community_confirmed_count`; the UI displays that backend-authoritative value
+as the Community member count and keeps the privacy-filtered profile count
+separate. Search and pagination do not recalculate the Community count.
 
 Status: **Phase 3F.13–3F.16 Community participation and ticketing implemented
 in source; selected local evidence is recorded below. Automated suites,

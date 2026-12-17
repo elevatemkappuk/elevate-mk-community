@@ -69,14 +69,19 @@ export class CommunityEventAttendeesPageComponent implements OnInit, OnDestroy {
     return event ? new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', timeZone: event.timezone }).format(new Date(event.start_at)) : '';
   }
 
-  confirmedCountLabel(): string {
-    const count = this.attendees()?.confirmed_count;
-    return count === null || count === undefined ? '' : `${count} confirmed registration${count === 1 ? '' : 's'}`;
+  communityConfirmedCountLabel(): string {
+    const count = this.attendees()?.community_confirmed_count;
+    return count === null || count === undefined ? '' : `${count} Community member${count === 1 ? '' : 's'} going`;
   }
 
   visibleCountLabel(): string {
     const count = this.attendees()?.count ?? 0;
     return `${count} visible attendee profile${count === 1 ? '' : 's'}`;
+  }
+
+  eventLink(): string[] {
+    const publicId = this.route.snapshot.paramMap.get('eventId');
+    return publicId ? ['/community/events', publicId] : ['/community/events'];
   }
 
   private load(publicId: string | null): void {

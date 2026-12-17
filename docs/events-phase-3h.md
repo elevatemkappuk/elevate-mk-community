@@ -7,8 +7,8 @@ source level.** The API contract in
 ## Approved member experience
 
 Active Community members may view attendee discovery without registering for
-the Event. Event detail will display the backend-authoritative confirmed
-attendee count and a preview of visible attendee avatars. A dedicated attendee
+the Event. Event detail will display the backend-authoritative Community member
+count and a preview of visible attendee avatars. A dedicated attendee
 page will provide alphabetical, paginated search by permitted name, job title
 and company fields.
 
@@ -20,8 +20,12 @@ contact details, ticket credentials or CRM metadata.
 
 An identity is shown only when both directory visibility and attendance
 visibility are enabled, the member's global/per-Event preferences permit it,
-and no CRM Admin restriction applies. Counts are independent of individual
-consent and include confirmed native attendees whose identities are hidden.
+and no CRM Admin restriction applies. The API exposes
+`community_confirmed_count`, independent of individual consent, directory
+visibility and administrative restrictions, for confirmed native/Staff
+participation belonging to currently eligible Community members. The
+compatibility `confirmed_count` retains its original operational meaning. The
+UI never calculates either count from returned profile arrays.
 
 Staff-created native registrations follow the same privacy rules; eligible
 non-members may contribute to counts while remaining anonymous.
@@ -45,7 +49,8 @@ private/no-store and throttled session boundary. Late responses must not
 repopulate data after logout or loss of Community eligibility.
 
 The Community Event-detail preview and dedicated attendee page consume the
-API preview/list projections and display only backend-authorized fields.
+API preview/list projections and display only backend-authorized fields,
+including the Community member count and the separate visible-profile count.
 Search and pagination controls, member preference mutation controls and later
 attendee-discovery hardening remain outside this milestone. Phase 3F personal
 participation and ticket behavior remains unchanged. Mobile, check-in and

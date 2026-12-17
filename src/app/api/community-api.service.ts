@@ -297,6 +297,7 @@ export interface CommunityAttendee {
 export interface CommunityEventAttendeePreview {
   discovery_enabled: boolean;
   confirmed_count: number | null;
+  community_confirmed_count: number | null;
   attendees: CommunityAttendee[];
   has_more: boolean;
 }
@@ -304,6 +305,7 @@ export interface CommunityEventAttendeePreview {
 export interface CommunityEventAttendeePage {
   discovery_enabled: boolean;
   confirmed_count: number | null;
+  community_confirmed_count: number | null;
   count: number;
   next: string | null;
   previous: string | null;

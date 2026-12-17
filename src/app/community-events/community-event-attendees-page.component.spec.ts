@@ -16,7 +16,7 @@ const event = {
 };
 
 describe('CommunityEventAttendeesPageComponent', () => {
-  function setup(attendeeResponse: CommunityEventAttendeePage = { discovery_enabled: true, confirmed_count: 3, count: 1, next: null, previous: null, results: [{ directory_id: 'directory-1', profile_url: '/api/v1/community/directory/directory-1/', first_name: 'Amina', last_name: 'Khan', photo_url: null, professional: { job_title: 'Consultant', company: 'Elevate' } }] }) {
+  function setup(attendeeResponse: CommunityEventAttendeePage = { discovery_enabled: true, confirmed_count: 3, community_confirmed_count: 1, count: 1, next: null, previous: null, results: [{ directory_id: 'directory-1', profile_url: '/api/v1/community/directory/directory-1/', first_name: 'Amina', last_name: 'Khan', photo_url: null, professional: { job_title: 'Consultant', company: 'Elevate' } }] }) {
     const epoch$ = new Subject<number>();
     const api = { getEvent: vi.fn(() => of(event)), getEventAttendees: vi.fn(() => of(attendeeResponse)) };
     const auth = { authenticationEpoch$: epoch$.asObservable(), getAuthenticationEpoch: vi.fn(() => 0), clearCurrentUser: vi.fn(), logout: vi.fn(() => of(void 0)) };
@@ -31,19 +31,26 @@ describe('CommunityEventAttendeesPageComponent', () => {
     expect(api.getEventAttendees).toHaveBeenCalledWith('event-1');
     expect(fixture.nativeElement.textContent).toContain('Community workshop');
     expect(fixture.nativeElement.textContent).toContain('Amina Khan');
-    expect(fixture.nativeElement.textContent).toContain('3 confirmed registrations');
+    expect(fixture.nativeElement.textContent).toContain('1 Community member going');
+    expect(fixture.nativeElement.textContent).toContain('Attendees');
+    expect(fixture.nativeElement.textContent).toContain('Only members who share their attendance are shown.');
+    expect(fixture.nativeElement.textContent).not.toContain('Community visibility');
+    expect(fixture.nativeElement.textContent).not.toContain('Visible attendees');
+    expect(fixture.nativeElement.querySelector('.event-attendees-heading a')?.textContent).toContain('Back to event');
+    expect(fixture.nativeElement.querySelector('.event-attendees-heading a')?.getAttribute('href')).toBe('/community/events/event-1');
+    expect(fixture.nativeElement.querySelector('.event-attendee-card')?.getAttribute('href')).toBe('/community/directory/directory-1');
     expect(fixture.nativeElement.textContent).not.toContain('directory-1');
   });
 
   it('renders a privacy-safe empty state when discovery is disabled', () => {
-    const { fixture } = setup({ discovery_enabled: false, confirmed_count: null, count: 0, next: null, previous: null, results: [] });
+    const { fixture } = setup({ discovery_enabled: false, confirmed_count: null, community_confirmed_count: null, count: 0, next: null, previous: null, results: [] });
     expect(fixture.nativeElement.textContent).toContain('Attendee discovery is unavailable');
-    expect(fixture.nativeElement.textContent).not.toContain('confirmed registrations');
+    expect(fixture.nativeElement.textContent).not.toContain('Community member');
   });
 
   it('keeps the confirmed count visible when the filtered attendee list is empty', () => {
-    const { fixture } = setup({ discovery_enabled: true, confirmed_count: 4, count: 0, next: null, previous: null, results: [] });
-    expect(fixture.nativeElement.textContent).toContain('4 confirmed registrations');
+    const { fixture } = setup({ discovery_enabled: true, confirmed_count: 4, community_confirmed_count: 0, count: 0, next: null, previous: null, results: [] });
+    expect(fixture.nativeElement.textContent).toContain('0 Community members going');
     expect(fixture.nativeElement.textContent).toContain('No attendee profiles are visible');
   });
 });

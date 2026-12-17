@@ -92,13 +92,13 @@ describe('CommunityApiService', () => {
     let request = http.expectOne('/api/v1/community/events/event-1/attendees/preview/');
     expect(request.request.method).toBe('GET');
     expect(request.request.withCredentials).toBe(true);
-    request.flush({ discovery_enabled: true, confirmed_count: 2, attendees: [], has_more: false });
+    request.flush({ discovery_enabled: true, confirmed_count: 2, community_confirmed_count: 1, attendees: [], has_more: false });
 
     service.getEventAttendees('event-1').subscribe();
     request = http.expectOne('/api/v1/community/events/event-1/attendees/');
     expect(request.request.method).toBe('GET');
     expect(request.request.withCredentials).toBe(true);
-    request.flush({ discovery_enabled: true, confirmed_count: 2, count: 0, next: null, previous: null, results: [] });
+    request.flush({ discovery_enabled: true, confirmed_count: 2, community_confirmed_count: 1, count: 0, next: null, previous: null, results: [] });
   });
 
   it('loads a Community post detail by encoded public id', () => {
