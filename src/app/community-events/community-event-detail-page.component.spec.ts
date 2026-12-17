@@ -27,13 +27,13 @@ describe('classifyCommunityEventDetailError', () => {
 describe('CommunityEventDetailPageComponent', () => {
   const noParticipation = { event: { public_id: 'event-1', name: 'Event', start_at: detail.start_at, end_at: detail.end_at, timezone: detail.timezone, format: detail.format, location: 'Milton Keynes', status: 'SCHEDULED', lifecycle: 'upcoming' }, participation_state: 'NONE', participation: null, registration: { availability: 'AVAILABLE' }, actions: { can_join: true, can_cancel: false, can_rejoin: false, can_reconfirm: false, can_view_ticket: false, can_download_ticket: false, can_resend: false } };
 
-  function setup(response$: Observable<unknown> = of(detail), calendarResponse: Observable<Blob> = throwError(() => ({ status: 500, body: null })), participationResponse$: Observable<unknown> = of(noParticipation)) {
+  function setup(response$: Observable<unknown> = of(detail), calendarResponse: Observable<Blob> = throwError(() => ({ status: 500, body: null })), participationResponse$: Observable<unknown> = of(noParticipation), attendanceResponse$: Observable<unknown> = of({ attendance_visible: null, global_attendance_visible: true, effective_attendance_visible: true })) {
     const epoch$ = new Subject<number>();
     const api = {
-      getEvent: vi.fn(() => response$),
+      getEvent: vi.fn((_publicId?: string) => response$),
       getEventAttendeePreview: vi.fn(() => of({ discovery_enabled: true, confirmed_count: 2, community_confirmed_count: 1, attendees: [], has_more: false })),
       getEventParticipation: vi.fn(() => participationResponse$),
-      getEventAttendanceVisibility: vi.fn(() => of({ attendance_visible: null, global_attendance_visible: true, effective_attendance_visible: true })),
+      getEventAttendanceVisibility: vi.fn((_publicId?: string) => attendanceResponse$),
       updateEventAttendanceVisibility: vi.fn(() => of({ attendance_visible: null, global_attendance_visible: true, effective_attendance_visible: true })),
       joinEvent: vi.fn(() => of({ ...noParticipation, participation_state: 'CONFIRMED', actions: { ...noParticipation.actions, can_join: false, can_view_ticket: true }, participation: { status: 'REGISTERED', registration_lifecycle: 'CONFIRMED', registration_method: 'NATIVE', reconfirmation_required: false, reconfirmation_deadline: null, reconfirmation_version: null, ticket: { reference: 'ticket-1', status: 'ISSUED', effective_valid: true } } })),
       cancelEventParticipation: vi.fn(() => of(noParticipation)),
@@ -138,6 +138,38 @@ describe('CommunityEventDetailPageComponent', () => {
     expect(api.updateEventAttendanceVisibility).toHaveBeenCalledWith('event-1', false);
     expect(component.attendanceVisibilityMessage()).toContain('saved');
     expect(component.attendeePreviewRefresh()).toBe(1);
+  });
+
+  it('does not save an Event preference before the current Event preference has loaded', () => {
+    const attendanceResponse$ = new Subject<unknown>();
+    const registered = { ...noParticipation, participation_state: 'CONFIRMED', participation: { status: 'REGISTERED', registration_lifecycle: 'CONFIRMED', registration_method: 'NATIVE', reconfirmation_required: false, reconfirmation_deadline: null, reconfirmation_version: null, ticket: { reference: 'ticket-1', status: 'ISSUED', effective_valid: true } }, actions: { ...noParticipation.actions, can_join: false } };
+    const { component, api } = setup(of(detail), throwError(() => ({ status: 500, body: null })), of(registered), attendanceResponse$);
+
+    component.attendanceVisibility.set(false);
+    component.saveAttendanceVisibility();
+
+    expect(api.updateEventAttendanceVisibility).not.toHaveBeenCalled();
+    expect(component.attendanceVisibilityLoading()).toBe(true);
+  });
+
+  it('clears preference state during rapid Event navigation and ignores the old response', () => {
+    const firstPreference$ = new Subject<unknown>();
+    const secondPreference$ = new Subject<unknown>();
+    const registered = { ...noParticipation, participation_state: 'CONFIRMED', participation: { status: 'REGISTERED', registration_lifecycle: 'CONFIRMED', registration_method: 'STAFF', reconfirmation_required: false, reconfirmation_deadline: null, reconfirmation_version: null, ticket: { reference: 'ticket-1', status: 'ISSUED', effective_valid: true } }, actions: { ...noParticipation.actions, can_join: false } };
+    const eventTwo = { ...detail, public_id: 'event-2', slug: 'event-2', canonical_url: 'https://community.example/community/events/event-2/' };
+    const { component, api } = setup(of(detail), throwError(() => ({ status: 500, body: null })), of(registered), firstPreference$);
+    api.getEvent.mockImplementation((publicId?: string) => of(publicId === 'event-2' ? eventTwo : detail));
+    api.getEventAttendanceVisibility.mockImplementation((publicId?: string) => publicId === 'event-2' ? secondPreference$ : firstPreference$);
+
+    (component as unknown as { load: (publicId: string) => void }).load('event-2');
+    expect(component.attendanceVisibilityAvailable()).toBe(false);
+    firstPreference$.next({ attendance_visible: false, global_attendance_visible: false, effective_attendance_visible: false });
+    expect(component.attendanceVisibilityAvailable()).toBe(false);
+    secondPreference$.next({ attendance_visible: true, global_attendance_visible: false, effective_attendance_visible: true });
+
+    expect(component.attendanceVisibilityEventId()).toBe('event-2');
+    expect(component.attendanceVisibility()).toBe(true);
+    expect(component.event()?.public_id).toBe('event-2');
   });
 
   it('loads the attendee preview with the Event public UUID', () => {

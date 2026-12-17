@@ -56,7 +56,7 @@ export class CommunityEventDetailPageComponent implements OnInit, OnDestroy {
   private routeSubscription?: Subscription; private requestSubscription?: Subscription; private participationSubscription?: Subscription; private attendanceVisibilitySubscription?: Subscription; private calendarSubscription?: Subscription; private authEpochSubscription?: Subscription; private requestSequence = 0;
   readonly event = signal<CommunityEventDetail | null>(null); readonly loading = signal(true); readonly error = signal<CommunityEventDetailError | null>(null); readonly signingOut = signal(false); readonly calendarLoading = signal(false); readonly calendarError = signal(false); readonly shareMessage = signal('');
   readonly participation = signal<CommunityEventParticipation | null>(null); readonly participationLoading = signal(false); readonly participationSubmitting = signal(false); readonly participationError = signal<CommunityParticipationError | null>(null); readonly participationMessage = signal(''); readonly confirmingCancel = signal(false);
-  readonly attendanceVisibility = signal<boolean | null>(null); readonly savedAttendanceVisibility = signal<boolean | null>(null); readonly attendanceGlobalVisibility = signal<boolean | null>(null); readonly attendanceEffectiveVisibility = signal<boolean | null>(null); readonly attendanceVisibilityAvailable = signal(false); readonly attendanceVisibilityLoading = signal(false); readonly attendanceVisibilitySaving = signal(false); readonly attendanceVisibilityError = signal(''); readonly attendanceVisibilityMessage = signal(''); readonly attendeePreviewRefresh = signal(0);
+  readonly attendanceVisibility = signal<boolean | null>(null); readonly savedAttendanceVisibility = signal<boolean | null>(null); readonly attendanceGlobalVisibility = signal<boolean | null>(null); readonly attendanceEffectiveVisibility = signal<boolean | null>(null); readonly attendanceVisibilityEventId = signal<string | null>(null); readonly attendanceVisibilityAvailable = signal(false); readonly attendanceVisibilityLoading = signal(false); readonly attendanceVisibilitySaving = signal(false); readonly attendanceVisibilityError = signal(''); readonly attendanceVisibilityMessage = signal(''); readonly attendeePreviewRefresh = signal(0);
   readonly galleryIndex = signal(0);
 
   ngOnInit(): void { this.authEpochSubscription = this.auth.authenticationEpoch$.subscribe(() => { this.requestSequence += 1; this.requestSubscription?.unsubscribe(); this.participationSubscription?.unsubscribe(); this.attendanceVisibilitySubscription?.unsubscribe(); this.calendarSubscription?.unsubscribe(); this.event.set(null); this.participation.set(null); this.clearAttendanceVisibility(); this.loading.set(false); this.participationLoading.set(false); this.participationSubmitting.set(false); this.confirmingCancel.set(false); this.error.set('authorization'); this.participationError.set('authorization'); this.calendarLoading.set(false); this.calendarError.set(true); }); this.routeSubscription = this.route.paramMap.subscribe((params) => this.load(params.get('eventId'))); }
@@ -108,7 +108,7 @@ export class CommunityEventDetailPageComponent implements OnInit, OnDestroy {
   }
   saveAttendanceVisibility(): void {
     const event = this.event();
-    if (!event || !this.attendanceVisibilityAvailable() || this.attendanceVisibilitySaving() || this.attendanceVisibility() === this.savedAttendanceVisibility()) return;
+    if (!event || this.attendanceVisibilityEventId() !== event.public_id || !this.attendanceVisibilityAvailable() || this.attendanceVisibilityLoading() || this.attendanceVisibilitySaving() || this.attendanceVisibility() === this.savedAttendanceVisibility()) return;
     const sequence = this.requestSequence;
     const epoch = this.auth.getAuthenticationEpoch();
     this.attendanceVisibilitySaving.set(true);
@@ -117,7 +117,7 @@ export class CommunityEventDetailPageComponent implements OnInit, OnDestroy {
     this.api.updateEventAttendanceVisibility(event.public_id, this.attendanceVisibility()).subscribe({
       next: (response) => {
         if (sequence !== this.requestSequence || epoch !== this.auth.getAuthenticationEpoch() || this.event()?.public_id !== event.public_id) return;
-        this.applyAttendanceVisibility(response);
+        this.applyAttendanceVisibility(response, event.public_id);
         this.attendanceVisibilitySaving.set(false);
         this.attendanceVisibilityMessage.set('Your Event attendance preference has been saved.');
         this.attendeePreviewRefresh.update((value) => value + 1);
@@ -130,11 +130,12 @@ export class CommunityEventDetailPageComponent implements OnInit, OnDestroy {
       },
     });
   }
-  private applyAttendanceVisibility(response: CommunityEventAttendanceVisibility): void {
+  private applyAttendanceVisibility(response: CommunityEventAttendanceVisibility, publicId: string): void {
     this.attendanceVisibility.set(response.attendance_visible);
     this.savedAttendanceVisibility.set(response.attendance_visible);
     this.attendanceGlobalVisibility.set(response.global_attendance_visible);
     this.attendanceEffectiveVisibility.set(response.effective_attendance_visible);
+    this.attendanceVisibilityEventId.set(publicId);
     this.attendanceVisibilityAvailable.set(true);
   }
   private clearAttendanceVisibility(): void {
@@ -143,6 +144,7 @@ export class CommunityEventDetailPageComponent implements OnInit, OnDestroy {
     this.savedAttendanceVisibility.set(null);
     this.attendanceGlobalVisibility.set(null);
     this.attendanceEffectiveVisibility.set(null);
+    this.attendanceVisibilityEventId.set(null);
     this.attendanceVisibilityAvailable.set(false);
     this.attendanceVisibilityLoading.set(false);
     this.attendanceVisibilitySaving.set(false);
@@ -157,13 +159,14 @@ export class CommunityEventDetailPageComponent implements OnInit, OnDestroy {
     }
     this.attendanceVisibilitySubscription?.unsubscribe();
     this.attendanceVisibilityLoading.set(true);
-    this.attendanceVisibilityAvailable.set(true);
+    this.attendanceVisibilityEventId.set(publicId);
+    this.attendanceVisibilityAvailable.set(false);
     this.attendanceVisibilityError.set('');
     this.attendanceVisibilityMessage.set('');
     this.attendanceVisibilitySubscription = this.api.getEventAttendanceVisibility(publicId).subscribe({
       next: (response) => {
         if (sequence !== this.requestSequence || epoch !== this.auth.getAuthenticationEpoch() || this.event()?.public_id !== publicId) return;
-        this.applyAttendanceVisibility(response);
+        this.applyAttendanceVisibility(response, publicId);
         this.attendanceVisibilityLoading.set(false);
       },
       error: (error: CommunityApiError) => {
@@ -187,7 +190,7 @@ export class CommunityEventDetailPageComponent implements OnInit, OnDestroy {
   downloadCalendar(): void { const event = this.event(); if (!event || !this.canCalendar() || this.calendarLoading()) return; this.calendarSubscription?.unsubscribe(); this.calendarLoading.set(true); this.calendarError.set(false); const epoch = this.auth.getAuthenticationEpoch(); this.calendarSubscription = this.api.downloadEventCalendar(event.public_id).subscribe({ next: (blob) => { if (epoch !== this.auth.getAuthenticationEpoch() || this.event()?.public_id !== event.public_id) return; const url = URL.createObjectURL(blob); const anchor = document.createElement('a'); anchor.href = url; anchor.download = `event-${event.public_id}.ics`; anchor.click(); URL.revokeObjectURL(url); this.calendarLoading.set(false); }, error: (error: CommunityApiError) => { if (error.status === 401) this.auth.clearCurrentUser(); if (epoch !== this.auth.getAuthenticationEpoch() || this.event()?.public_id !== event.public_id) return; this.calendarLoading.set(false); this.calendarError.set(true); } }); }
 
   private runParticipationAction(request: () => ReturnType<CommunityApiService['cancelEventParticipation']>, success: string): void { const event = this.event(); const sequence = this.requestSequence; const epoch = this.auth.getAuthenticationEpoch(); if (!event || this.participationSubmitting()) return; this.participationSubmitting.set(true); this.participationError.set(null); this.participationMessage.set(''); this.confirmingCancel.set(false); request().subscribe({ next: (projection) => { if (sequence !== this.requestSequence || epoch !== this.auth.getAuthenticationEpoch() || this.event()?.public_id !== event.public_id) return; this.participation.set(projection); this.participationSubmitting.set(false); this.participationMessage.set(success); this.loadAttendanceVisibility(event.public_id, sequence, epoch); }, error: (error: CommunityApiError) => { if (error.status === 401) this.auth.clearCurrentUser(); if (sequence !== this.requestSequence || epoch !== this.auth.getAuthenticationEpoch() || this.event()?.public_id !== event.public_id) return; this.participationSubmitting.set(false); this.participationError.set(classifyCommunityParticipationError(error)); } }); }
-  private load(publicId: string | null): void { const sequence = ++this.requestSequence; this.requestSubscription?.unsubscribe(); this.participationSubscription?.unsubscribe(); this.calendarSubscription?.unsubscribe(); this.event.set(null); this.participation.set(null); this.galleryIndex.set(0); this.loading.set(true); this.participationLoading.set(false); this.participationSubmitting.set(false); this.confirmingCancel.set(false); this.participationError.set(null); this.participationMessage.set(''); this.calendarLoading.set(false); this.calendarError.set(false); this.error.set(null); if (!publicId) { this.loading.set(false); this.error.set('unavailable'); return; } const epoch = this.auth.getAuthenticationEpoch(); this.requestSubscription = this.api.getEvent(publicId).subscribe({ next: (event) => { if (sequence !== this.requestSequence || epoch !== this.auth.getAuthenticationEpoch()) return; if (!isCommunityFullEventDetail(event)) { this.loading.set(false); this.error.set('contract'); return; } this.event.set(event); this.loading.set(false); this.loadParticipation(event.public_id, sequence, epoch); }, error: (error: CommunityApiError) => { if (error.status === 401) this.auth.clearCurrentUser(); if (sequence !== this.requestSequence || epoch !== this.auth.getAuthenticationEpoch()) return; this.loading.set(false); this.error.set(classifyCommunityEventDetailError(error.status)); } }); }
+  private load(publicId: string | null): void { const sequence = ++this.requestSequence; this.requestSubscription?.unsubscribe(); this.participationSubscription?.unsubscribe(); this.calendarSubscription?.unsubscribe(); this.clearAttendanceVisibility(); this.event.set(null); this.participation.set(null); this.galleryIndex.set(0); this.loading.set(true); this.participationLoading.set(false); this.participationSubmitting.set(false); this.confirmingCancel.set(false); this.participationError.set(null); this.participationMessage.set(''); this.calendarLoading.set(false); this.calendarError.set(false); this.error.set(null); if (!publicId) { this.loading.set(false); this.error.set('unavailable'); return; } const epoch = this.auth.getAuthenticationEpoch(); this.requestSubscription = this.api.getEvent(publicId).subscribe({ next: (event) => { if (sequence !== this.requestSequence || epoch !== this.auth.getAuthenticationEpoch()) return; if (!isCommunityFullEventDetail(event)) { this.loading.set(false); this.error.set('contract'); return; } this.event.set(event); this.loading.set(false); this.loadParticipation(event.public_id, sequence, epoch); }, error: (error: CommunityApiError) => { if (error.status === 401) this.auth.clearCurrentUser(); if (sequence !== this.requestSequence || epoch !== this.auth.getAuthenticationEpoch()) return; this.loading.set(false); this.error.set(classifyCommunityEventDetailError(error.status)); } }); }
   private loadParticipation(publicId: string, sequence: number, epoch: number): void { this.participationLoading.set(true); this.participationSubscription = this.api.getEventParticipation(publicId).subscribe({ next: (projection) => { if (sequence !== this.requestSequence || epoch !== this.auth.getAuthenticationEpoch() || this.event()?.public_id !== publicId) return; this.participation.set(projection); this.participationLoading.set(false); this.loadAttendanceVisibility(publicId, sequence, epoch); }, error: (error: CommunityApiError) => { if (error.status === 401) this.auth.clearCurrentUser(); if (sequence !== this.requestSequence || epoch !== this.auth.getAuthenticationEpoch() || this.event()?.public_id !== publicId) return; this.participationLoading.set(false); this.clearAttendanceVisibility(); this.participationError.set(classifyCommunityParticipationError(error)); } }); }
   private async copyText(value: string): Promise<void> { if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) { await navigator.clipboard.writeText(value); return; } const textarea = document.createElement('textarea'); textarea.value = value; textarea.setAttribute('readonly', ''); textarea.style.position = 'fixed'; textarea.style.opacity = '0'; document.body.appendChild(textarea); textarea.select(); const copied = document.execCommand('copy'); textarea.remove(); if (!copied) throw new Error('copy failed'); }
   private humanizeStatus(value: string): string { return value.toLowerCase().replace(/_/g, ' ').replace(/\b\w/g, (character) => character.toUpperCase()); }
