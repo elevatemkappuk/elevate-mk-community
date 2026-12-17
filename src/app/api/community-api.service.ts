@@ -271,6 +271,11 @@ export interface CommunityEventParticipation {
   registration: { availability: CommunityRegistrationAvailability };
   actions: CommunityParticipationActions;
 }
+export interface CommunityEventAttendanceVisibility {
+  attendance_visible: boolean | null;
+  global_attendance_visible: boolean;
+  effective_attendance_visible: boolean;
+}
 export type CommunityMyEventsCategory = 'upcoming' | 'past' | 'cancelled';
 export interface CommunityMyEventItem extends CommunityEventParticipation {
   category: CommunityMyEventsCategory;
@@ -361,6 +366,14 @@ export class CommunityApiService {
   getEvent(publicId: string): Observable<CommunityEventDetail> { return this.http.get<CommunityEventDetail>(`${this.apiConfig.apiBaseUrl}/community/events/${encodeURIComponent(publicId)}/`, { withCredentials: true }); }
   getEventParticipation(publicId: string): Observable<CommunityEventParticipation> {
     return this.http.get<CommunityEventParticipation>(`${this.apiConfig.apiBaseUrl}/community/events/${encodeURIComponent(publicId)}/participation/`, { withCredentials: true });
+  }
+  getEventAttendanceVisibility(publicId: string): Observable<CommunityEventAttendanceVisibility> {
+    return this.http.get<CommunityEventAttendanceVisibility>(`${this.apiConfig.apiBaseUrl}/community/events/${encodeURIComponent(publicId)}/attendance-visibility/`, { withCredentials: true });
+  }
+  updateEventAttendanceVisibility(publicId: string, attendanceVisible: boolean | null): Observable<CommunityEventAttendanceVisibility> {
+    return this.auth.bootstrapCsrf().pipe(
+      switchMap(() => this.http.patch<CommunityEventAttendanceVisibility>(`${this.apiConfig.apiBaseUrl}/community/events/${encodeURIComponent(publicId)}/attendance-visibility/`, { attendance_visible: attendanceVisible }, { withCredentials: true })),
+    );
   }
   joinEvent(publicId: string): Observable<CommunityEventParticipation> {
     return this.auth.bootstrapCsrf().pipe(

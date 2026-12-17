@@ -101,6 +101,21 @@ describe('CommunityApiService', () => {
     request.flush({ discovery_enabled: true, confirmed_count: 2, community_confirmed_count: 1, count: 0, next: null, previous: null, results: [] });
   });
 
+  it('uses the UUID Event attendance visibility contracts and preserves nullable overrides', () => {
+    service.getEventAttendanceVisibility('event-1').subscribe();
+    let request = http.expectOne('/api/v1/community/events/event-1/attendance-visibility/');
+    expect(request.request.method).toBe('GET');
+    expect(request.request.withCredentials).toBe(true);
+    request.flush({ attendance_visible: null, global_attendance_visible: true, effective_attendance_visible: true });
+
+    service.updateEventAttendanceVisibility('event-1', false).subscribe();
+    request = http.expectOne('/api/v1/community/events/event-1/attendance-visibility/');
+    expect(request.request.method).toBe('PATCH');
+    expect(request.request.body).toEqual({ attendance_visible: false });
+    expect(request.request.headers.get('X-CSRFToken')).toBe('csrf-token');
+    request.flush({ attendance_visible: false, global_attendance_visible: true, effective_attendance_visible: false });
+  });
+
   it('sends trimmed attendee search and server pagination parameters', () => {
     service.getEventAttendees('event-1', { q: '  Helen Amoako  ', page: 2 }).subscribe();
     const request = http.expectOne((candidate) => candidate.url === '/api/v1/community/events/event-1/attendees/'

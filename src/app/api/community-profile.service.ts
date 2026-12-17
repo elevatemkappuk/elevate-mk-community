@@ -143,8 +143,9 @@ export class CommunityProfileService {
   }
 
   private toApiError(error: unknown): CommunityApiError {
-    return error instanceof HttpErrorResponse
-      ? { status: error.status, body: error.error }
-      : { status: 0, body: null };
+    if (!(error instanceof HttpErrorResponse)) return { status: 0, body: null };
+    const retryAfter = error.headers.get('Retry-After');
+    const retryAfterSeconds = retryAfter && /^\d+$/.test(retryAfter) ? Number(retryAfter) : undefined;
+    return { status: error.status, body: error.error, retryAfterSeconds };
   }
 }

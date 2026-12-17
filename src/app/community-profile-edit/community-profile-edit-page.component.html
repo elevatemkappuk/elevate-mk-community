@@ -4,7 +4,7 @@
     @if (loading()) {
       <section class="edit-state" aria-live="polite"><p class="eyebrow">My profile</p><h1 id="edit-profile-title">Loading your profile</h1></section>
     } @else if (loadError()) {
-      <section class="edit-state" role="alert"><p class="eyebrow">My profile</p><h1 id="edit-profile-title">We couldn’t load your profile</h1><button class="profile-button" type="button" (click)="retry()">Try again</button></section>
+      <section class="edit-state" role="alert"><p class="eyebrow">My profile</p><h1 id="edit-profile-title">We couldn’t load your profile</h1><p>{{ loadErrorMessage() || 'Please try again.' }}</p><button class="profile-button" type="button" (click)="retry()">Try again</button></section>
     } @else {
       <header class="edit-heading">
         <a class="back-profile-link" routerLink="/community/profile">← Back to My Profile</a>
@@ -105,10 +105,12 @@
         <fieldset class="profile-form-card attendance-privacy-section" aria-labelledby="attendance-privacy-title">
           <legend id="attendance-privacy-title">Event attendance</legend>
           <p class="field-help">Choose whether your confirmed Event participation can be shown to eligible Community members. This is separate from whether your profile is discoverable in Connect.</p>
-          <label class="privacy-control" for="attendance-visible">
+          @if (attendanceLoading()) { <p class="field-help" role="status">Loading your attendance preference...</p> }
+          @else if (attendanceError(); as error) { <div class="form-validation-errors" role="alert"><p>{{ error }}</p><button class="profile-button secondary-action" type="button" (click)="retryAttendanceVisibility()">Try again</button></div> }
+          @else if (attendanceReady()) { <label class="privacy-control" for="attendance-visible">
             <span class="privacy-copy"><strong>Show my Event attendance</strong><small id="attendance-visible-help">Turning this off hides your attendance identity where the Event allows member discovery. It does not change your registrations, tickets or confirmed counts.</small></span>
-            <span class="privacy-switch"><input id="attendance-visible" type="checkbox" [formControl]="attendanceVisibilityControl" [attr.disabled]="saving() || loading() || attendanceLoading() ? '' : null" aria-describedby="attendance-visible-help" /><span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span><span class="switch-state" aria-hidden="true">{{ attendanceVisibilityControl.value ? 'On' : 'Off' }}</span></span>
-          </label>
+            <span class="privacy-switch"><input id="attendance-visible" type="checkbox" [formControl]="attendanceVisibilityControl" [attr.disabled]="saving() || loading() ? '' : null" aria-describedby="attendance-visible-help" /><span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span><span class="switch-state" aria-hidden="true">{{ attendanceVisibilityControl.value ? 'On' : 'Off' }}</span></span>
+          </label> }
         </fieldset>
 
         @if (profile()?.community?.review_required) {

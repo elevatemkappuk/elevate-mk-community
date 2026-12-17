@@ -7,8 +7,9 @@ the Event-detail preview and the dedicated attendee page are implemented at
 source level. Search and pagination are implemented on the dedicated attendee
 page through the server-side API contract; the frontend does not filter
 attendee identities locally. The My Profile privacy experience also exposes
-the global attendance preference through the dedicated API endpoints; per-Event
-preference controls and browser acceptance remain deferred.
+the global attendance preference through the dedicated API endpoints. The
+Event-detail participation section also exposes the nullable per-Event
+preference for owned native participation; browser acceptance remains deferred.
 
 Following API Decision 51, new Community profiles are attendance-visible by
 default. The UI continues to render only API-authorized projections: confirmed
@@ -18,6 +19,13 @@ Decision 52, attendee preview and list responses also provide
 `community_confirmed_count`; the UI displays that backend-authoritative value
 as the Community member count and keeps the privacy-filtered profile count
 separate. Search and pagination do not recalculate the Community count.
+
+Decision 53 separates attendance preference throttling from the older marketing
+preference scope: GET requests share `community_attendance_read` at `60/minute`
+and PATCH requests share `community_attendance_write` at `30/hour`. The
+backend remains authoritative for 429 and `Retry-After`; the profile editor
+loads attendance independently, preserves unrelated profile access and drafts,
+and offers an explicit retry without an automatic loop.
 
 Status: **Phase 3F.13–3F.16 Community participation and ticketing implemented
 in source; selected local evidence is recorded below. Automated suites,

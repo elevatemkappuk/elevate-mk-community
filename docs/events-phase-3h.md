@@ -56,11 +56,22 @@ contract for trimmed, case-insensitive search across permitted name, job title
 and company fields. Search is limited to 100 characters, resets pagination,
 and preserves the Community count independently of filtered visible profiles.
 Members can manage their global attendance preference from My Profile through
-the dedicated attendance-visibility API. The UI keeps directory visibility
-independent, does not calculate per-Event effective visibility, and leaves
-per-Event preference controls and later attendee-discovery hardening outside
-this milestone. Phase 3F personal
+the dedicated attendance-visibility API. Members with an owned native
+participation can also manage the nullable per-Event preference from the
+Event-detail participation section. The UI keeps directory visibility
+independent, consumes the backend effective-visibility projection, and does
+not disclose administrative restrictions. Later attendee-discovery hardening
+remains outside this milestone. Phase 3F personal
 participation and ticket behavior remains unchanged. Mobile, check-in and
 verified attendance remain outside scope. AUTH-001 remains an accepted risk
 and Django Admin remains unchanged. Automated tests and browser/UAT
 verification remain deferred.
+
+Attendance preference GET requests use the shared API read throttle
+(`60/minute`), while PATCH requests use the independent shared write throttle
+(`30/hour`). Both global and per-Event endpoints share their corresponding
+budget and authenticated members are throttled independently. The UI keeps
+attendance loading separate from profile data, displays `Retry-After` feedback
+for HTTP 429 responses, and never retries automatically. Local recovery is to
+wait for the indicated period or evict only the matching development throttle
+key; do not flush shared cache or alter production limits.

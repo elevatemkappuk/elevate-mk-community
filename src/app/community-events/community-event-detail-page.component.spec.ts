@@ -33,6 +33,8 @@ describe('CommunityEventDetailPageComponent', () => {
       getEvent: vi.fn(() => response$),
       getEventAttendeePreview: vi.fn(() => of({ discovery_enabled: true, confirmed_count: 2, community_confirmed_count: 1, attendees: [], has_more: false })),
       getEventParticipation: vi.fn(() => participationResponse$),
+      getEventAttendanceVisibility: vi.fn(() => of({ attendance_visible: null, global_attendance_visible: true, effective_attendance_visible: true })),
+      updateEventAttendanceVisibility: vi.fn(() => of({ attendance_visible: null, global_attendance_visible: true, effective_attendance_visible: true })),
       joinEvent: vi.fn(() => of({ ...noParticipation, participation_state: 'CONFIRMED', actions: { ...noParticipation.actions, can_join: false, can_view_ticket: true }, participation: { status: 'REGISTERED', registration_lifecycle: 'CONFIRMED', registration_method: 'NATIVE', reconfirmation_required: false, reconfirmation_deadline: null, reconfirmation_version: null, ticket: { reference: 'ticket-1', status: 'ISSUED', effective_valid: true } } })),
       cancelEventParticipation: vi.fn(() => of(noParticipation)),
       rejoinEventParticipation: vi.fn(() => of(noParticipation)),
@@ -114,6 +116,28 @@ describe('CommunityEventDetailPageComponent', () => {
     expect(fixture.nativeElement.querySelector('.event-join-row button:not([disabled])')?.textContent).toContain('Join Event');
     expect(fixture.nativeElement.textContent).not.toContain('capacity');
     expect(component.participation()?.actions.can_join).toBe(true);
+  });
+
+  it('loads the nullable Event attendance preference only for native participation', () => {
+    const registered = { ...noParticipation, participation_state: 'CONFIRMED', participation: { status: 'REGISTERED', registration_lifecycle: 'CONFIRMED', registration_method: 'NATIVE', reconfirmation_required: false, reconfirmation_deadline: null, reconfirmation_version: null, ticket: { reference: 'ticket-1', status: 'ISSUED', effective_valid: true } }, actions: { ...noParticipation.actions, can_join: false, can_cancel: true } };
+    const { component, api, fixture } = setup(of(detail), throwError(() => ({ status: 500, body: null })), of(registered));
+    fixture.detectChanges();
+    expect(api.getEventAttendanceVisibility).toHaveBeenCalledWith('event-1');
+    expect(component.attendanceVisibility()).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('Use my default preference');
+    expect(fixture.nativeElement.textContent).toContain('Other privacy conditions may affect whether it is visible.');
+  });
+
+  it('saves a per-Event attendance preference once and refreshes attendee discovery', () => {
+    const registered = { ...noParticipation, participation_state: 'CONFIRMED', participation: { status: 'REGISTERED', registration_lifecycle: 'CONFIRMED', registration_method: 'STAFF', reconfirmation_required: false, reconfirmation_deadline: null, reconfirmation_version: null, ticket: { reference: 'ticket-1', status: 'ISSUED', effective_valid: true } }, actions: { ...noParticipation.actions, can_join: false } };
+    const { component, api } = setup(of(detail), throwError(() => ({ status: 500, body: null })), of(registered));
+    component.attendanceVisibility.set(false);
+    component.saveAttendanceVisibility();
+    component.saveAttendanceVisibility();
+    expect(api.updateEventAttendanceVisibility).toHaveBeenCalledOnce();
+    expect(api.updateEventAttendanceVisibility).toHaveBeenCalledWith('event-1', false);
+    expect(component.attendanceVisibilityMessage()).toContain('saved');
+    expect(component.attendeePreviewRefresh()).toBe(1);
   });
 
   it('loads the attendee preview with the Event public UUID', () => {

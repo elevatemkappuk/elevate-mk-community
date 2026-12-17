@@ -21,6 +21,7 @@ export class CommunityEventAttendeePreviewComponent implements OnChanges, OnDest
   private requestSequence = 0;
 
   @Input({ required: true }) eventPublicId = '';
+  @Input() refreshToken = 0;
 
   readonly preview = signal<CommunityEventAttendeePreview | null>(null);
   readonly loading = signal(true);

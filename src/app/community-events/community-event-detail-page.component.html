@@ -29,7 +29,7 @@
         </aside>
       </div>
       }
-      @if (event(); as eventData) { <app-community-event-attendee-preview [eventPublicId]="eventData.public_id" /> }
+      @if (event(); as eventData) { <app-community-event-attendee-preview [eventPublicId]="eventData.public_id" [refreshToken]="attendeePreviewRefresh()" /> }
       @if (event()) {
       <section class="event-participation" aria-labelledby="participation-title">
         <div class="event-participation-heading"><div><p class="eyebrow">Your participation</p><h2 id="participation-title">{{ participationLoading() ? 'Checking registration' : (participation() ? participationLabel(participation()!.participation_state) : 'Registration') }}</h2></div>@if (participation(); as state) { <span class="event-participation-availability">{{ availabilityLabel(state.registration.availability) }}</span> }</div>
@@ -45,6 +45,24 @@
               @if (state.actions.can_rejoin) { <button class="event-participation-action community-secondary-action" type="button" (click)="rejoinParticipation()" [disabled]="participationSubmitting()">{{ participationSubmitting() ? 'Rejoining…' : 'Rejoin' }}</button> }
               @if (state.actions.can_view_ticket) { <a class="event-ticket-link community-secondary-action" [routerLink]="['/community/events', event()?.public_id, 'ticket']">View Ticket</a> }
             </div>
+            @if (attendanceVisibilityAvailable()) {
+              <section class="event-attendance-privacy" aria-labelledby="event-attendance-privacy-title">
+                <div><h3 id="event-attendance-privacy-title">Attendance privacy</h3><p>Choose whether your attendance is shown to eligible Community members. Other privacy conditions may affect whether it is visible.</p></div>
+                <label for="event-attendance-visibility">Your preference
+                  <select id="event-attendance-visibility" [value]="attendanceVisibilityValue()" (change)="attendanceVisibilityChanged($event)" [disabled]="attendanceVisibilityLoading() || attendanceVisibilitySaving()">
+                    <option value="default">Use my default preference</option>
+                    <option value="true">Show my attendance</option>
+                    <option value="false">Hide my attendance</option>
+                  </select>
+                </label>
+                <p class="event-attendance-privacy__effective">My default preference: <strong>{{ attendanceGlobalVisibility() === null ? 'Loading…' : attendanceGlobalLabel() }}</strong></p>
+                <p class="event-attendance-privacy__effective">Effective visibility: <strong>{{ attendanceVisibilityLoading() ? 'Loading…' : attendanceEffectiveLabel() }}</strong></p>
+                @if (attendanceVisibilityLoading()) { <p role="status">Loading attendance privacy…</p> }
+                @if (attendanceVisibilityError()) { <p class="event-attendance-privacy__error" role="alert">{{ attendanceVisibilityError() }}</p> }
+                @if (attendanceVisibilityMessage()) { <p class="event-attendance-privacy__success" role="status">{{ attendanceVisibilityMessage() }}</p> }
+                <button class="event-participation-action community-secondary-action" type="button" (click)="saveAttendanceVisibility()" [disabled]="attendanceVisibilitySaving() || attendanceVisibility() === savedAttendanceVisibility()">{{ attendanceVisibilitySaving() ? 'Saving…' : 'Save attendance preference' }}</button>
+              </section>
+            }
           } @else if (state.actions.can_join) {
             <div class="event-join-row"><p>Reserve your place in one click.</p><button type="button" (click)="joinEvent()" [disabled]="participationSubmitting()">{{ participationSubmitting() ? 'Registeringâ€¦' : 'Join Event' }}</button></div>
           } @else {

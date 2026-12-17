@@ -184,12 +184,23 @@ describe('CommunityProfileEditPageComponent', () => {
     expect(fixture.componentInstance.loadError()).toBe(true);
   });
 
-  it('fails closed when the attendance preference cannot be loaded', () => {
+  it('keeps profile editing available when the attendance preference cannot be loaded', () => {
     profileService.getAttendanceVisibility.mockReturnValue(throwError(() => ({ status: 403, body: {} })));
     fixture = TestBed.createComponent(CommunityProfileEditPageComponent);
     fixture.detectChanges();
-    expect(fixture.componentInstance.loadError()).toBe(true);
-    expect(fixture.nativeElement.textContent).toContain('load your profile');
+    expect(fixture.componentInstance.loadError()).toBe(false);
+    expect(fixture.componentInstance.attendanceReady()).toBe(false);
+    expect(fixture.nativeElement.textContent).toContain('Attendance visibility is unavailable');
+    expect(fixture.nativeElement.querySelector('#attendance-visible')).toBeNull();
+  });
+
+  it('shows the attendance Retry-After feedback without blocking profile data', () => {
+    profileService.getAttendanceVisibility.mockReturnValue(throwError(() => ({ status: 429, retryAfterSeconds: 2044, body: {} })));
+    fixture = TestBed.createComponent(CommunityProfileEditPageComponent);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.profile()).not.toBeNull();
+    expect(fixture.componentInstance.loadError()).toBe(false);
+    expect(fixture.nativeElement.textContent).toContain('about 35 minutes');
   });
 
   it('uses API privacy values without inventing a visible default', () => {
