@@ -29,8 +29,10 @@ export class CommunityEventAttendeesPageComponent implements OnInit, OnDestroy {
 
   readonly event = signal<CommunityEventDetail | null>(null);
   readonly attendees = signal<CommunityEventAttendeePage | null>(null);
-  readonly loading = signal(true);
+  readonly initialLoading = signal(true);
+  readonly searchLoading = signal(false);
   readonly error = signal<AttendeePageError | null>(null);
+  readonly searchError = signal<AttendeePageError | null>(null);
   readonly signingOut = signal(false);
   readonly page = signal(1);
   readonly hasNext = signal(false);
@@ -43,8 +45,10 @@ export class CommunityEventAttendeesPageComponent implements OnInit, OnDestroy {
       this.requestSubscription?.unsubscribe();
       this.event.set(null);
       this.attendees.set(null);
-      this.loading.set(false);
+      this.initialLoading.set(false);
+      this.searchLoading.set(false);
       this.error.set('unavailable');
+      this.searchError.set(null);
     });
     this.searchSubscription = this.searchControl.valueChanges.pipe(
       debounceTime(350),
@@ -125,10 +129,12 @@ export class CommunityEventAttendeesPageComponent implements OnInit, OnDestroy {
     this.page.set(1);
     this.hasNext.set(false);
     this.hasPrevious.set(false);
-    this.loading.set(true);
+    this.initialLoading.set(true);
+    this.searchLoading.set(false);
     this.error.set(null);
+    this.searchError.set(null);
     if (!publicId) {
-      this.loading.set(false);
+      this.initialLoading.set(false);
       this.error.set('unavailable');
       return;
     }
@@ -139,25 +145,24 @@ export class CommunityEventAttendeesPageComponent implements OnInit, OnDestroy {
         this.attendees.set(response.attendees);
         this.hasNext.set(Boolean(response.attendees.next));
         this.hasPrevious.set(Boolean(response.attendees.previous));
-        this.loading.set(false);
+        this.initialLoading.set(false);
       },
       error: (error: CommunityApiError) => {
         if (error.status === 401) this.auth.clearCurrentUser();
         if (sequence !== this.requestSequence || epoch !== this.auth.getAuthenticationEpoch()) return;
-        this.loading.set(false);
+        this.initialLoading.set(false);
         this.error.set(error.status === 403 || error.status === 404 ? 'unavailable' : 'server');
       },
     });
   }
 
   private loadAttendees(publicId: string | null, page: number, query: string): void {
-    if (!publicId || this.loading() && !this.event()) return;
+    if (!publicId || this.initialLoading() && !this.event()) return;
     const sequence = ++this.requestSequence;
     const epoch = this.auth.getAuthenticationEpoch();
     this.requestSubscription?.unsubscribe();
-    this.attendees.set(null);
-    this.loading.set(true);
-    this.error.set(null);
+    this.searchLoading.set(true);
+    this.searchError.set(null);
     this.requestSubscription = this.api.getEventAttendees(publicId, { q: query, page }).subscribe({
       next: (response) => {
         if (sequence !== this.requestSequence || epoch !== this.auth.getAuthenticationEpoch()) return;
@@ -165,13 +170,20 @@ export class CommunityEventAttendeesPageComponent implements OnInit, OnDestroy {
         this.page.set(page);
         this.hasNext.set(Boolean(response.next));
         this.hasPrevious.set(Boolean(response.previous));
-        this.loading.set(false);
+        this.searchLoading.set(false);
       },
       error: (error: CommunityApiError) => {
         if (error.status === 401) this.auth.clearCurrentUser();
         if (sequence !== this.requestSequence || epoch !== this.auth.getAuthenticationEpoch()) return;
-        this.loading.set(false);
-        this.error.set(error.status === 403 || error.status === 404 ? 'unavailable' : 'server');
+        this.searchLoading.set(false);
+        if (error.status === 403 || error.status === 404) {
+          this.event.set(null);
+          this.attendees.set(null);
+          this.error.set('unavailable');
+          this.searchError.set(null);
+        } else {
+          this.searchError.set('server');
+        }
       },
     });
   }

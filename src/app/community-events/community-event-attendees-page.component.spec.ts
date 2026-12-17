@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router';
 import { provideRouter } from '@angular/router';
-import { Subject, of } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 
 import { CommunityAuthService } from '../api/community-auth.service';
 import { CommunityApiService, CommunityEventAttendeePage } from '../api/community-api.service';
@@ -84,6 +84,57 @@ describe('CommunityEventAttendeesPageComponent', () => {
       fixture.detectChanges();
       expect(fixture.nativeElement.textContent).toContain('New Result');
       expect(fixture.nativeElement.textContent).not.toContain('Old Result');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('retains the authorized attendee grid while a same-Event search is pending', () => {
+    vi.useFakeTimers();
+    try {
+      const { fixture, api } = setup();
+      const pending = new Subject<CommunityEventAttendeePage>();
+      api.getEventAttendees.mockReturnValueOnce(pending);
+      fixture.componentInstance.searchControl.setValue('Helen');
+      vi.advanceTimersByTime(350);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Amina Khan');
+      expect(fixture.nativeElement.textContent).not.toContain('No attendees match your search.');
+      expect(fixture.nativeElement.querySelector('.event-attendees-search__loading')?.getAttribute('aria-label')).toBe('Loading attendee results');
+      expect(fixture.componentInstance.searchLoading()).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not render an empty state until an empty search response completes', () => {
+    vi.useFakeTimers();
+    try {
+      const { fixture, api } = setup();
+      const pending = new Subject<CommunityEventAttendeePage>();
+      api.getEventAttendees.mockReturnValueOnce(pending);
+      fixture.componentInstance.searchControl.setValue('Nobody');
+      vi.advanceTimersByTime(350);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).not.toContain('No attendees match your search.');
+      pending.next({ discovery_enabled: true, confirmed_count: 4, community_confirmed_count: 2, count: 0, next: null, previous: null, results: [] });
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('No attendees match your search.');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('clears retained attendee data when a search reveals lost authorization', () => {
+    vi.useFakeTimers();
+    try {
+      const { fixture, api } = setup();
+      api.getEventAttendees.mockReturnValueOnce(throwError(() => ({ status: 403 })));
+      fixture.componentInstance.searchControl.setValue('Restricted');
+      vi.advanceTimersByTime(350);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).not.toContain('Amina Khan');
+      expect(fixture.nativeElement.textContent).toContain('Attendee information is unavailable.');
     } finally {
       vi.useRealTimers();
     }
