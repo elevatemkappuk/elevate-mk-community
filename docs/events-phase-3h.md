@@ -1,7 +1,7 @@
 # Events Phase 3H - Community Attendee Discovery
 
-Status: **API Phase 3H.5 implemented; Community attendee-discovery UI remains
-pending.** The API contract in
+Status: **API Phase 3H.5 and Community Event-detail preview/page implemented at
+source level.** The API contract in
 [EVENTS_PHASE_3H](../../elevate-mk-api/docs/EVENTS_PHASE_3H.md) is authoritative.
 
 ## Approved member experience
@@ -30,7 +30,9 @@ Pending reconfirmations, cancelled/expired registrations, external/Eventbrite
 participation and cancelled Events are excluded. Past Events remain available
 without implying verified physical attendance.
 
-Event discovery is enabled by default, and native registration being disabled
+Attendance visibility is enabled by default for new Community profiles.
+Explicit opt-outs remain hidden, while ambiguous legacy false values are
+preserved until their provenance can be established safely. Event discovery is enabled by default, and native registration being disabled
 does not remove otherwise eligible attendee discovery. No independent feature
 flag is planned.
 
@@ -42,8 +44,11 @@ eligibility or privacy rules locally. Protected responses must use the API's
 private/no-store and throttled session boundary. Late responses must not
 repopulate data after logout or loss of Community eligibility.
 
-This phase does not implement Community UI functionality. The API preview and
-attendee-list endpoints are implemented in the API repository. Phase 3F personal
+The Community Event-detail preview and dedicated attendee page consume the
+API preview/list projections and display only backend-authorized fields.
+Search and pagination controls, member preference mutation controls and later
+attendee-discovery hardening remain outside this milestone. Phase 3F personal
 participation and ticket behavior remains unchanged. Mobile, check-in and
 verified attendance remain outside scope. AUTH-001 remains an accepted risk
-and Django Admin remains unchanged.
+and Django Admin remains unchanged. Automated tests and browser/UAT
+verification remain deferred.

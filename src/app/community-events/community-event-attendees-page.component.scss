@@ -1,0 +1,18 @@
+.event-attendees-shell { min-height: 100vh; background: var(--elevate-page); color: var(--elevate-ink); }
+.event-attendees-main { width: min(100% - 2rem, 78rem); margin: 0 auto; padding: clamp(2rem, 6vw, 5rem) 0; }
+.event-attendees-heading { display: flex; align-items: start; justify-content: space-between; gap: 1rem; margin-bottom: 2rem; }
+.event-attendees-heading h1 { max-width: 20ch; margin: .35rem 0 .7rem; color: var(--elevate-black); font-size: clamp(2.5rem, 6vw, 5.5rem); letter-spacing: -.08em; line-height: .9; overflow-wrap: anywhere; }
+.event-attendees-heading p:not(.eyebrow), .event-attendees-heading a { color: var(--elevate-muted); line-height: 1.5; }
+.event-attendees-heading a { color: var(--elevate-black); font-weight: 800; text-underline-offset: .25rem; }
+.event-attendees-results { display: grid; gap: 1rem; }
+.event-attendees-results__summary { display: flex; align-items: end; justify-content: space-between; gap: 1rem; }
+.event-attendees-results h2 { margin: .35rem 0 0; color: var(--elevate-black); font-size: clamp(1.8rem, 3vw, 3rem); letter-spacing: -.06em; line-height: .95; }
+.event-attendees-results__summary > p, .event-attendees-count { margin: 0; color: var(--elevate-muted); }
+.event-attendees-count { line-height: 1.5; }
+.event-attendees-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: .8rem; }
+.event-attendees-state { display: grid; gap: 1rem; max-width: 44rem; padding: 4rem 0; color: var(--elevate-muted); }
+.event-attendees-state h1, .event-attendees-state h2 { margin: 0; color: var(--elevate-black); letter-spacing: -.05em; }
+.event-attendees-state p { margin: 0; line-height: 1.5; }
+.event-attendees-state a, .event-attendees-state button { width: fit-content; border: 1px solid var(--elevate-black); border-radius: 999px; padding: .7rem 1rem; background: var(--elevate-black); color: var(--elevate-page); font: inherit; font-weight: 800; text-decoration: none; cursor: pointer; }
+:where(.event-attendees-main a, .event-attendees-main button):focus-visible { outline: 3px solid var(--elevate-focus); outline-offset: 3px; }
+@media (max-width: 620px) { .event-attendees-heading, .event-attendees-results__summary { align-items: stretch; flex-direction: column; } .event-attendees-heading a { width: fit-content; } }

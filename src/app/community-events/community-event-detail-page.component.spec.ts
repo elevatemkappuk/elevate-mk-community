@@ -31,6 +31,7 @@ describe('CommunityEventDetailPageComponent', () => {
     const epoch$ = new Subject<number>();
     const api = {
       getEvent: vi.fn(() => response$),
+      getEventAttendeePreview: vi.fn(() => of({ discovery_enabled: true, confirmed_count: 2, attendees: [], has_more: false })),
       getEventParticipation: vi.fn(() => participationResponse$),
       joinEvent: vi.fn(() => of({ ...noParticipation, participation_state: 'CONFIRMED', actions: { ...noParticipation.actions, can_join: false, can_view_ticket: true }, participation: { status: 'REGISTERED', registration_lifecycle: 'CONFIRMED', registration_method: 'NATIVE', reconfirmation_required: false, reconfirmation_deadline: null, reconfirmation_version: null, ticket: { reference: 'ticket-1', status: 'ISSUED', effective_valid: true } } })),
       cancelEventParticipation: vi.fn(() => of(noParticipation)),
@@ -113,6 +114,13 @@ describe('CommunityEventDetailPageComponent', () => {
     expect(fixture.nativeElement.querySelector('.event-join-row button:not([disabled])')?.textContent).toContain('Join Event');
     expect(fixture.nativeElement.textContent).not.toContain('capacity');
     expect(component.participation()?.actions.can_join).toBe(true);
+  });
+
+  it('loads the attendee preview with the Event public UUID', () => {
+    const { fixture, api } = setup();
+    fixture.detectChanges();
+    expect(api.getEventAttendeePreview).toHaveBeenCalledWith('event-1');
+    expect(fixture.nativeElement.textContent).toContain('Who’s going');
   });
 
   it('submits Join once and only shows Going after the authoritative response', () => {

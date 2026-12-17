@@ -1,0 +1,17 @@
+<section class="event-attendee-preview" aria-labelledby="event-attendee-preview-title">
+  <div class="event-attendee-preview__heading">
+    <div><p class="eyebrow">Community visibility</p><h2 id="event-attendee-preview-title">Who’s going</h2></div>
+    @if (preview()?.discovery_enabled) { <a class="event-attendee-preview__link" [routerLink]="['/community/events', eventPublicId, 'attendees']">{{ attendeeLinkLabel() }}</a> }
+  </div>
+  @if (loading()) { <p class="event-attendee-preview__state" role="status">Loading attendee information…</p> }
+  @else if (error() === 'unavailable') { <p class="event-attendee-preview__state">Attendee information is unavailable for this Event.</p> }
+  @else if (error() === 'server') { <div class="event-attendee-preview__error" role="alert"><p>Attendee information is temporarily unavailable.</p><button type="button" (click)="retry()">Try again</button></div> }
+  @else if (preview(); as data) {
+    @if (!data.discovery_enabled) { <p class="event-attendee-preview__state">Attendee discovery is not available for this Event.</p> }
+    @else { 
+      @if (data.confirmed_count !== null) { <p class="event-attendee-preview__summary">{{ confirmedCountLabel() }}. This reflects confirmed registrations, not physical attendance.</p> }
+      @if (!data.attendees.length) { <p class="event-attendee-preview__state">No attendee profiles are visible for this Event.</p> }
+      @else { <div class="event-attendee-preview__grid" aria-label="Visible Event attendees">@for (attendee of data.attendees; track attendee.directory_id) { <app-community-event-attendee-card [attendee]="attendee" /> }</div> }
+    }
+  }
+</section>

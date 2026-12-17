@@ -29,6 +29,7 @@ export const routes: Routes = [
   { path: 'community', loadComponent: () => import('./community-home/community-home-page.component').then((module) => module.CommunityHomePageComponent), canActivate: [communityAuthGuard] },
   { path: 'community/events', component: CommunityEventsPageComponent, canActivate: [communityAuthGuard] },
   { path: 'community/my-events', loadComponent: () => import('./community-my-events/community-my-events-page.component').then((module) => module.CommunityMyEventsPageComponent), canActivate: [communityAuthGuard] },
+  { path: 'community/events/:eventId/attendees', loadComponent: () => import('./community-events/community-event-attendees-page.component').then((module) => module.CommunityEventAttendeesPageComponent), canActivate: [communityAuthGuard] },
   { path: 'community/events/:eventId/ticket', loadComponent: () => import('./community-ticket/community-ticket-page.component').then((module) => module.CommunityTicketPageComponent), canActivate: [communityAuthGuard] },
   { path: 'community/events/:eventId', component: CommunityEventDetailPageComponent, canActivate: [communityAuthGuard] },
   { path: 'community/event-series/:resourceId', loadComponent: () => import('./community-events/community-related-resource-page.component').then((module) => module.CommunityRelatedResourcePageComponent), data: { resource: 'series' }, canActivate: [communityAuthGuard] },

@@ -1,0 +1,5 @@
+:host { display: block; min-width: 0; }
+.event-attendee-card { display: flex; align-items: center; gap: 1rem; min-height: 100%; border-top: 3px solid var(--elevate-gold-deep); padding: 1rem; background: var(--elevate-surface); box-shadow: var(--elevate-shadow); }
+.event-attendee-card__identity { min-width: 0; }
+.event-attendee-card h3 { margin: 0; color: var(--elevate-black); font-size: 1.15rem; letter-spacing: -.04em; overflow-wrap: anywhere; }
+.event-attendee-card p { margin: .35rem 0 0; color: var(--elevate-muted); font-size: .9rem; line-height: 1.4; overflow-wrap: anywhere; }

@@ -1,0 +1,7 @@
+<article class="event-attendee-card" [attr.aria-label]="attendee().first_name + ' ' + attendee().last_name">
+  <app-profile-avatar size="compact" [photoUrl]="attendee().photo_url" [initials]="initials()" [altText]="attendee().first_name + ' ' + attendee().last_name + ' profile photo'" />
+  <div class="event-attendee-card__identity">
+    <h3>{{ attendee().first_name }} {{ attendee().last_name }}</h3>
+    @if (professionalSummary()) { <p>{{ professionalSummary() }}</p> }
+  </div>
+</article>

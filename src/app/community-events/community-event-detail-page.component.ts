@@ -5,6 +5,7 @@ import { CommunityApiService, CommunityEventDetail, CommunityEventMedia, Communi
 import { CommunityApiError, CommunityAuthService } from '../api/community-auth.service';
 import { CommunityHeaderComponent } from '../shared/ui/community-header/community-header.component';
 import { communityTicketStatus, CommunityTicketStatus } from '../shared/ui/community-ticket-status';
+import { CommunityEventAttendeePreviewComponent } from './community-event-attendee-preview.component';
 
 export type CommunityEventDetailError = 'server' | 'unavailable' | 'authorization' | 'contract';
 export type CommunityParticipationError = 'server' | 'network' | 'unavailable' | 'authorization' | 'eligibility' | 'availability' | 'already_registered' | 'stale' | 'expired';
@@ -49,7 +50,7 @@ export function isCommunityFullEventDetail(event: CommunityEventDetail): boolean
     && Array.isArray(event.sponsors);
 }
 
-@Component({ selector: 'app-community-event-detail-page', imports: [CommunityHeaderComponent, RouterLink], templateUrl: './community-event-detail-page.component.html', styleUrl: './community-event-detail-page.component.scss', changeDetection: ChangeDetectionStrategy.OnPush })
+@Component({ selector: 'app-community-event-detail-page', imports: [CommunityHeaderComponent, RouterLink, CommunityEventAttendeePreviewComponent], templateUrl: './community-event-detail-page.component.html', styleUrl: './community-event-detail-page.component.scss', changeDetection: ChangeDetectionStrategy.OnPush })
 export class CommunityEventDetailPageComponent implements OnInit, OnDestroy {
   private readonly api = inject(CommunityApiService); private readonly auth = inject(CommunityAuthService); private readonly route = inject(ActivatedRoute); private readonly router = inject(Router);
   private routeSubscription?: Subscription; private requestSubscription?: Subscription; private participationSubscription?: Subscription; private calendarSubscription?: Subscription; private authEpochSubscription?: Subscription; private requestSequence = 0;

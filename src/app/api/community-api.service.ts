@@ -281,6 +281,34 @@ export interface CommunityMyEventsPage {
   page_size: number;
   results: CommunityMyEventItem[];
 }
+
+export interface CommunityAttendee {
+  directory_id: string;
+  profile_url: string;
+  first_name: string;
+  last_name: string;
+  photo_url: string | null;
+  professional: {
+    job_title: string;
+    company: string;
+  };
+}
+
+export interface CommunityEventAttendeePreview {
+  discovery_enabled: boolean;
+  confirmed_count: number | null;
+  attendees: CommunityAttendee[];
+  has_more: boolean;
+}
+
+export interface CommunityEventAttendeePage {
+  discovery_enabled: boolean;
+  confirmed_count: number | null;
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: CommunityAttendee[];
+}
 export interface CommunityTicketProjection {
   event: CommunityEventParticipation['event'];
   participation: Omit<CommunityParticipationRecord, 'ticket'>;
@@ -355,6 +383,12 @@ export class CommunityApiService {
   getMyEvents(category: CommunityMyEventsCategory = 'upcoming', page = 1, pageSize = 20): Observable<CommunityMyEventsPage> {
     const params = new HttpParams().set('category', category).set('page', page).set('page_size', pageSize);
     return this.http.get<CommunityMyEventsPage>(`${this.apiConfig.apiBaseUrl}/community/my-events/`, { params, withCredentials: true });
+  }
+  getEventAttendeePreview(publicId: string): Observable<CommunityEventAttendeePreview> {
+    return this.http.get<CommunityEventAttendeePreview>(`${this.apiConfig.apiBaseUrl}/community/events/${encodeURIComponent(publicId)}/attendees/preview/`, { withCredentials: true });
+  }
+  getEventAttendees(publicId: string): Observable<CommunityEventAttendeePage> {
+    return this.http.get<CommunityEventAttendeePage>(`${this.apiConfig.apiBaseUrl}/community/events/${encodeURIComponent(publicId)}/attendees/`, { withCredentials: true });
   }
   getEventTicket(publicId: string): Observable<CommunityTicketProjection> {
     return this.http.get<CommunityTicketProjection>(`${this.apiConfig.apiBaseUrl}/community/events/${encodeURIComponent(publicId)}/ticket/`, { withCredentials: true });

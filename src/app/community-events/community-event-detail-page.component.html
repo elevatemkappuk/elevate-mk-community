@@ -28,7 +28,8 @@
           @if (data.series; as series) { <section class="event-detail-section"><p class="eyebrow">Event Series</p><h2>{{ series.title }}</h2><a class="text-link" [routerLink]="['/community/event-series', series.public_id]">View this Series</a></section> }
         </aside>
       </div>
-    }
+      }
+      @if (event(); as eventData) { <app-community-event-attendee-preview [eventPublicId]="eventData.public_id" /> }
       @if (event()) {
       <section class="event-participation" aria-labelledby="participation-title">
         <div class="event-participation-heading"><div><p class="eyebrow">Your participation</p><h2 id="participation-title">{{ participationLoading() ? 'Checking registration' : (participation() ? participationLabel(participation()!.participation_state) : 'Registration') }}</h2></div>@if (participation(); as state) { <span class="event-participation-availability">{{ availabilityLabel(state.registration.availability) }}</span> }</div>

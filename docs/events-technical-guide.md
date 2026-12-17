@@ -2,8 +2,15 @@
 
 Phase 3H attendee-discovery requirements and the Community boundary are
 documented in [events-phase-3h.md](events-phase-3h.md). The API remains
-authoritative; its Phase 3H.5 attendee preview and attendee-list endpoints are
-implemented, while Community UI integration remains pending.
+authoritative; its Phase 3H.5 attendee preview and attendee-list endpoints,
+the Event-detail preview and the dedicated attendee page are implemented at
+source level. Search/pagination controls, member preference mutation and
+browser acceptance remain deferred.
+
+Following API Decision 51, new Community profiles are attendance-visible by
+default. The UI continues to render only API-authorized projections: confirmed
+counts remain visible when discovery is enabled even if no attendee identities
+are disclosed, and the frontend does not infer visibility locally.
 
 Status: **Phase 3F.13–3F.16 Community participation and ticketing implemented
 in source; selected local evidence is recorded below. Automated suites,
