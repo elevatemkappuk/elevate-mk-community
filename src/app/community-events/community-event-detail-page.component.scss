@@ -62,6 +62,15 @@
 .event-participation-error { padding: .75rem 1rem; border-left: .25rem solid #b3473c; background: #fff1ef; color: #70251d; }
 .event-participation-error p, .event-participation-success { margin: 0; font-weight: 700; line-height: 1.5; }
 .event-participation-success { color: #35613e; }
+.event-attendance-privacy { display: grid; gap: .75rem; margin-top: .5rem; border-top: 1px solid var(--elevate-border); padding-top: 1rem; }
+.event-attendance-privacy h3 { margin: 0; color: var(--elevate-black); font-size: 1.05rem; }
+.event-attendance-privacy p { margin: .25rem 0 0; color: var(--elevate-muted); line-height: 1.45; }
+.event-attendance-privacy label { display: grid; gap: .35rem; max-width: 24rem; color: var(--elevate-black); font-size: .8rem; font-weight: 800; }
+.event-attendance-privacy select { min-height: 2.75rem; border: 1px solid var(--elevate-border); border-radius: var(--elevate-form-radius); padding: .65rem .75rem; background: var(--elevate-surface); color: var(--elevate-ink); font: inherit; }
+.event-attendance-privacy select:focus-visible { outline: 3px solid var(--elevate-focus); outline-offset: 2px; }
+.event-attendance-privacy__effective { font-size: .9rem; }
+.event-attendance-privacy__error { color: #70251d !important; font-weight: 700; }
+.event-attendance-privacy__success { color: #35613e !important; font-weight: 700; }
 .event-confirmation { display: grid; gap: .75rem; padding: 1rem; border: 1px solid #d8aaa4; border-radius: .75rem; background: #fffaf9; }
 .event-confirmation h3, .event-confirmation p { margin: 0; }
 .event-confirmation button { width: fit-content; border: 1px solid var(--elevate-black); border-radius: 999px; padding: .65rem 1rem; background: var(--elevate-black); color: var(--elevate-page); font: inherit; font-weight: 800; cursor: pointer; }
