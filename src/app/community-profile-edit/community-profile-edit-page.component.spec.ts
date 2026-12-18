@@ -228,6 +228,7 @@ describe('CommunityProfileEditPageComponent', () => {
     fixture.detectChanges();
     const component = fixture.componentInstance;
     component.form.controls.community.controls.directory_visible.setValue(false);
+    component.form.controls.community.controls.directory_visible.markAsDirty();
     component.save();
     expect(profileService.updateProfile).toHaveBeenCalledWith(expect.objectContaining({
       community: { bio: '', directory_visible: false, email_visible: true, mobile_visible: true },
@@ -244,6 +245,8 @@ describe('CommunityProfileEditPageComponent', () => {
 
   it('does not acknowledge when PATCH fails', () => {
     profileService.updateProfile.mockReturnValue(throwError(() => ({ status: 400, body: { detail: 'Invalid profile' } })));
+    fixture.componentInstance.form.controls.community.controls.bio.setValue('Updated bio');
+    fixture.componentInstance.form.controls.community.controls.bio.markAsDirty();
     fixture.componentInstance.save();
     expect(profileService.acknowledgeProfileReview).not.toHaveBeenCalled();
     expect(fixture.componentInstance.saveError()).toContain('Invalid profile');
