@@ -271,6 +271,11 @@ export interface CommunityEventParticipation {
   registration: { availability: CommunityRegistrationAvailability };
   actions: CommunityParticipationActions;
 }
+export interface CommunityEventAttendanceVisibility {
+  attendance_visible: boolean | null;
+  global_attendance_visible: boolean;
+  effective_attendance_visible: boolean;
+}
 export type CommunityMyEventsCategory = 'upcoming' | 'past' | 'cancelled';
 export interface CommunityMyEventItem extends CommunityEventParticipation {
   category: CommunityMyEventsCategory;
@@ -280,6 +285,36 @@ export interface CommunityMyEventsPage {
   page: number;
   page_size: number;
   results: CommunityMyEventItem[];
+}
+
+export interface CommunityAttendee {
+  directory_id: string;
+  profile_url: string;
+  first_name: string;
+  last_name: string;
+  photo_url: string | null;
+  professional: {
+    job_title: string;
+    company: string;
+  };
+}
+
+export interface CommunityEventAttendeePreview {
+  discovery_enabled: boolean;
+  confirmed_count: number | null;
+  community_confirmed_count: number | null;
+  attendees: CommunityAttendee[];
+  has_more: boolean;
+}
+
+export interface CommunityEventAttendeePage {
+  discovery_enabled: boolean;
+  confirmed_count: number | null;
+  community_confirmed_count: number | null;
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: CommunityAttendee[];
 }
 export interface CommunityTicketProjection {
   event: CommunityEventParticipation['event'];
@@ -332,6 +367,14 @@ export class CommunityApiService {
   getEventParticipation(publicId: string): Observable<CommunityEventParticipation> {
     return this.http.get<CommunityEventParticipation>(`${this.apiConfig.apiBaseUrl}/community/events/${encodeURIComponent(publicId)}/participation/`, { withCredentials: true });
   }
+  getEventAttendanceVisibility(publicId: string): Observable<CommunityEventAttendanceVisibility> {
+    return this.http.get<CommunityEventAttendanceVisibility>(`${this.apiConfig.apiBaseUrl}/community/events/${encodeURIComponent(publicId)}/attendance-visibility/`, { withCredentials: true });
+  }
+  updateEventAttendanceVisibility(publicId: string, attendanceVisible: boolean | null): Observable<CommunityEventAttendanceVisibility> {
+    return this.auth.bootstrapCsrf().pipe(
+      switchMap(() => this.http.patch<CommunityEventAttendanceVisibility>(`${this.apiConfig.apiBaseUrl}/community/events/${encodeURIComponent(publicId)}/attendance-visibility/`, { attendance_visible: attendanceVisible }, { withCredentials: true })),
+    );
+  }
   joinEvent(publicId: string): Observable<CommunityEventParticipation> {
     return this.auth.bootstrapCsrf().pipe(
       switchMap(() => this.http.post<CommunityEventParticipation>(`${this.apiConfig.apiBaseUrl}/community/events/${encodeURIComponent(publicId)}/participation/`, {}, { withCredentials: true })),
@@ -355,6 +398,16 @@ export class CommunityApiService {
   getMyEvents(category: CommunityMyEventsCategory = 'upcoming', page = 1, pageSize = 20): Observable<CommunityMyEventsPage> {
     const params = new HttpParams().set('category', category).set('page', page).set('page_size', pageSize);
     return this.http.get<CommunityMyEventsPage>(`${this.apiConfig.apiBaseUrl}/community/my-events/`, { params, withCredentials: true });
+  }
+  getEventAttendeePreview(publicId: string): Observable<CommunityEventAttendeePreview> {
+    return this.http.get<CommunityEventAttendeePreview>(`${this.apiConfig.apiBaseUrl}/community/events/${encodeURIComponent(publicId)}/attendees/preview/`, { withCredentials: true });
+  }
+  getEventAttendees(publicId: string, query: { q?: string; page?: number; page_size?: number } = {}): Observable<CommunityEventAttendeePage> {
+    let params = new HttpParams();
+    if (query.q?.trim()) params = params.set('q', query.q.trim());
+    if (query.page && query.page > 1) params = params.set('page', query.page);
+    if (query.page_size && query.page_size !== 20) params = params.set('page_size', query.page_size);
+    return this.http.get<CommunityEventAttendeePage>(`${this.apiConfig.apiBaseUrl}/community/events/${encodeURIComponent(publicId)}/attendees/`, { params, withCredentials: true });
   }
   getEventTicket(publicId: string): Observable<CommunityTicketProjection> {
     return this.http.get<CommunityTicketProjection>(`${this.apiConfig.apiBaseUrl}/community/events/${encodeURIComponent(publicId)}/ticket/`, { withCredentials: true });

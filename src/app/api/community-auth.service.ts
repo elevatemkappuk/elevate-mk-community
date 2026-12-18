@@ -7,7 +7,7 @@ import { API_CONFIG } from '../core/http/api-config';
 import { clearCommunityCsrfToken, setCommunityCsrfToken } from '../core/http/community-http.interceptors';
 
 export interface CommunityUser { id: number; first_name: string; last_name: string; }
-export interface CommunityApiError { status: number; body: unknown; }
+export interface CommunityApiError { status: number; body: unknown; retryAfterSeconds?: number; }
 export interface CommunityActivationResponse extends CommunityUser {}
 export interface CommunityActivationCheckResponse { usable: true; }
 export interface CommunityPasswordResetRequest { detail: string; }
@@ -189,6 +189,9 @@ export class CommunityAuthService {
   }
 
   private toApiError(error: unknown): CommunityApiError {
-    return error instanceof HttpErrorResponse ? { status: error.status, body: error.error } : { status: 0, body: null };
+    if (!(error instanceof HttpErrorResponse)) return { status: 0, body: null };
+    const retryAfter = error.headers.get('Retry-After');
+    const retryAfterSeconds = retryAfter && /^\d+$/.test(retryAfter) ? Number(retryAfter) : undefined;
+    return { status: error.status, body: error.error, retryAfterSeconds };
   }
 }

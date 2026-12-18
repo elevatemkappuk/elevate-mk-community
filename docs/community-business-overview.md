@@ -179,6 +179,12 @@ Members can currently update:
 - skills; and
 - interests.
 
+Members can also manage **Show my Event attendance** from the My Profile
+privacy settings. This global preference is separate from Connect directory
+visibility and does not change registrations, tickets, capacity or confirmed
+Event counts. Event-specific overrides remain authoritative where configured
+and are not managed from this screen.
+
 Members can also upload, change, or remove a private profile photo. JPEG, PNG,
 and WebP files up to 5 MiB are accepted for client-side feedback; backend
 validation remains authoritative. There is no cropper in V1, initials are used

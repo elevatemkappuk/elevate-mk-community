@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, ElementRef, OnInit, ViewChild, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, OnInit, ViewChild, inject, signal } from '@angular/core';
 import { ReactiveFormsModule, FormControl, FormGroup, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { forkJoin, of, Subscription } from 'rxjs';
 
 import {
   CommunityProfileOptions,
@@ -9,7 +9,7 @@ import {
   CommunityProfileResponse,
   CommunityProfileService,
 } from '../api/community-profile.service';
-import { CommunityAuthService } from '../api/community-auth.service';
+import { CommunityApiError, CommunityAuthService } from '../api/community-auth.service';
 import { CommunityHeaderComponent } from '../shared/ui/community-header/community-header.component';
 import { NotificationService } from '../shared/ui/notifications/notification.service';
 import { SelectComponent, SelectOption } from '../shared/ui/select/select.component';
@@ -46,7 +46,7 @@ type ProfileForm = FormGroup<{
   styleUrl: './community-profile-edit-page.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class CommunityProfileEditPageComponent implements OnInit {
+export class CommunityProfileEditPageComponent implements OnInit, OnDestroy {
   private readonly profileService = inject(CommunityProfileService);
   private readonly auth = inject(CommunityAuthService);
   private readonly router = inject(Router);
@@ -79,6 +79,7 @@ export class CommunityProfileEditPageComponent implements OnInit {
   readonly options = signal<CommunityProfileOptions | null>(null);
   readonly loading = signal(true);
   readonly loadError = signal(false);
+  readonly loadErrorMessage = signal('');
   readonly saving = signal(false);
   readonly saveError = signal<string | null>(null);
   readonly reviewAcknowledgement = signal(false);
@@ -87,10 +88,29 @@ export class CommunityProfileEditPageComponent implements OnInit {
   readonly uploadingPhoto = signal(false);
   readonly removingPhoto = signal(false);
   readonly photoError = signal<string | null>(null);
+  readonly attendanceVisibilityControl = new FormControl(true, { nonNullable: true });
+  readonly attendanceLoading = signal(true);
+  readonly attendanceReady = signal(false);
+  readonly attendanceError = signal<string | null>(null);
+  private authEpochSubscription?: Subscription;
 
   @ViewChild('photoInput') private photoInput?: ElementRef<HTMLInputElement>;
 
   ngOnInit(): void {
+    this.authEpochSubscription?.unsubscribe();
+    this.authEpochSubscription = this.auth.authenticationEpoch$.subscribe(() => {
+      this.profile.set(null);
+      this.options.set(null);
+      this.loading.set(false);
+      this.attendanceLoading.set(false);
+      this.attendanceReady.set(false);
+      this.attendanceError.set('Your session or Community eligibility is no longer available.');
+      this.saving.set(false);
+      this.loadError.set(true);
+    });
+    this.attendanceLoading.set(true);
+    this.attendanceReady.set(false);
+    this.attendanceError.set(null);
     this.reviewContext.set(history.state?.review === true);
     forkJoin({ profile: this.profileService.getProfile(), options: this.profileService.getProfileOptions() }).subscribe({
       next: ({ profile, options }) => {
@@ -121,7 +141,40 @@ export class CommunityProfileEditPageComponent implements OnInit {
         });
         this.loading.set(false);
       },
-      error: () => { this.loadError.set(true); this.loading.set(false); },
+      error: (error) => {
+        if (error?.status === 401) this.auth.clearCurrentUser();
+        this.loadError.set(true);
+        this.loadErrorMessage.set(this.loadMessage(error));
+        this.loading.set(false);
+      },
+    });
+    this.loadAttendanceVisibility();
+  }
+
+  ngOnDestroy(): void { this.authEpochSubscription?.unsubscribe(); }
+
+  retryAttendanceVisibility(): void {
+    if (this.attendanceLoading() || this.saving()) return;
+    this.loadAttendanceVisibility();
+  }
+
+  private loadAttendanceVisibility(): void {
+    this.attendanceLoading.set(true);
+    this.attendanceReady.set(false);
+    this.attendanceError.set(null);
+    this.profileService.getAttendanceVisibility().subscribe({
+      next: (attendance) => {
+        this.attendanceVisibilityControl.setValue(attendance.attendance_visible, { emitEvent: false });
+        this.attendanceVisibilityControl.markAsPristine();
+        this.attendanceReady.set(true);
+        this.attendanceLoading.set(false);
+      },
+      error: (error: CommunityApiError) => {
+        if (error.status === 401 || error.status === 403) this.auth.clearCurrentUser();
+        this.attendanceReady.set(false);
+        this.attendanceLoading.set(false);
+        this.attendanceError.set(this.attendanceMessage(error));
+      },
     });
   }
 
@@ -154,6 +207,9 @@ export class CommunityProfileEditPageComponent implements OnInit {
       this.saveError.set('We could not confirm your Connect privacy settings. Please reload your profile and try again.');
       return;
     }
+    const attendanceChanged = this.attendanceReady() && this.attendanceVisibilityControl.dirty;
+    const profileChanged = this.form.dirty;
+    if (!profileChanged && !attendanceChanged) return;
     this.saving.set(true);
     this.saveError.set(null);
     const payload: CommunityProfilePatch = {
@@ -167,13 +223,40 @@ export class CommunityProfileEditPageComponent implements OnInit {
       skills: value.skills,
       interests: value.interests,
     };
-    this.profileService.updateProfile(payload).subscribe({
-      next: (profile) => this.afterSave(profile),
+    const profileRequest = profileChanged
+      ? this.profileService.updateProfile(payload)
+      : of(this.profile());
+    profileRequest.subscribe({
+      next: (profile) => {
+        if (profile) this.profile.set(profile);
+        if (profileChanged) this.form.markAsPristine();
+        if (attendanceChanged) {
+          this.profileService.updateAttendanceVisibility(this.attendanceVisibilityControl.value).subscribe({
+            next: (attendance) => {
+              this.attendanceVisibilityControl.setValue(attendance.attendance_visible, { emitEvent: false });
+              this.attendanceVisibilityControl.markAsPristine();
+              this.afterSave(profile ?? this.profile());
+            },
+            error: (error) => {
+              if (error?.status === 401) this.auth.clearCurrentUser();
+              this.saving.set(false);
+              this.saveError.set(this.apiMessage(error));
+            },
+          });
+          return;
+        }
+        this.afterSave(profile ?? this.profile());
+      },
       error: (error) => { this.saving.set(false); this.saveError.set(this.apiMessage(error)); },
     });
   }
 
-  private afterSave(profile: CommunityProfileResponse): void {
+  private afterSave(profile: CommunityProfileResponse | null): void {
+    if (!profile) {
+      this.saving.set(false);
+      this.saveError.set('We could not confirm your profile settings. Please reload your profile and try again.');
+      return;
+    }
     if (this.reviewAcknowledgement() && profile.community.review_required) {
       this.profileService.acknowledgeProfileReview().subscribe({
         next: () => {
@@ -212,7 +295,32 @@ export class CommunityProfileEditPageComponent implements OnInit {
     this.auth.logout().subscribe({ next: () => this.router.navigateByUrl('/join'), error: () => this.signingOut.set(false) });
   }
 
-  retry(): void { this.loading.set(true); this.loadError.set(false); this.ngOnInit(); }
+  retry(): void { this.loading.set(true); this.loadError.set(false); this.loadErrorMessage.set(''); this.ngOnInit(); }
+
+  private loadMessage(error: { status?: number; retryAfterSeconds?: number }): string {
+    if (error?.status === 429) {
+      const seconds = error.retryAfterSeconds;
+      if (seconds && seconds >= 60) {
+        const minutes = Math.ceil(seconds / 60);
+        return `Community requests are temporarily limited. Please try again in about ${minutes} minute${minutes === 1 ? '' : 's'}.`;
+      }
+      return 'Community requests are temporarily limited. Please try again shortly.';
+    }
+    return 'We could not load your profile. Please try again.';
+  }
+
+  private attendanceMessage(error: CommunityApiError): string {
+    if (error.status === 429) {
+      const seconds = error.retryAfterSeconds;
+      if (seconds && seconds >= 60) {
+        const minutes = Math.ceil(seconds / 60);
+        return `Attendance visibility requests are temporarily limited. Please try again in about ${minutes} minute${minutes === 1 ? '' : 's'}.`;
+      }
+      return 'Attendance visibility requests are temporarily limited. Please try again shortly.';
+    }
+    if (error.status === 401 || error.status === 403) return 'Attendance visibility is unavailable for this session.';
+    return 'We could not load your attendance preference. You can retry without losing profile changes.';
+  }
 
   onPhotoSelected(event: Event): void {
     const input = event.target as HTMLInputElement;

@@ -49,6 +49,10 @@ export interface CommunityProfileOptions {
   interests: CommunityProfileOption[];
 }
 
+export interface CommunityAttendanceVisibilityResponse {
+  attendance_visible: boolean;
+}
+
 export interface CommunityProfilePatch {
   person: { first_name: string; last_name: string; location: string };
   community: { bio: string; directory_visible: boolean; email_visible: boolean; mobile_visible: boolean };
@@ -93,6 +97,22 @@ export class CommunityProfileService {
     ).pipe(catchError((error: unknown) => throwError(() => this.toApiError(error))));
   }
 
+  getAttendanceVisibility(): Observable<CommunityAttendanceVisibilityResponse> {
+    return this.http.get<CommunityAttendanceVisibilityResponse>(
+      `${this.apiConfig.apiBaseUrl}/community/profile/attendance-visibility/`, { withCredentials: true },
+    ).pipe(catchError((error: unknown) => throwError(() => this.toApiError(error))));
+  }
+
+  updateAttendanceVisibility(attendanceVisible: boolean): Observable<CommunityAttendanceVisibilityResponse> {
+    return this.auth.bootstrapCsrf().pipe(
+      switchMap(() => this.http.patch<CommunityAttendanceVisibilityResponse>(
+        `${this.apiConfig.apiBaseUrl}/community/profile/attendance-visibility/`,
+        { attendance_visible: attendanceVisible }, { withCredentials: true },
+      )),
+      catchError((error: unknown) => throwError(() => this.toApiError(error))),
+    );
+  }
+
   acknowledgeProfileReview(): Observable<{ review_required: boolean }> {
     return this.auth.bootstrapCsrf().pipe(
       switchMap(() => this.http.post<{ review_required: boolean }>(
@@ -123,8 +143,9 @@ export class CommunityProfileService {
   }
 
   private toApiError(error: unknown): CommunityApiError {
-    return error instanceof HttpErrorResponse
-      ? { status: error.status, body: error.error }
-      : { status: 0, body: null };
+    if (!(error instanceof HttpErrorResponse)) return { status: 0, body: null };
+    const retryAfter = error.headers.get('Retry-After');
+    const retryAfterSeconds = retryAfter && /^\d+$/.test(retryAfter) ? Number(retryAfter) : undefined;
+    return { status: error.status, body: error.error, retryAfterSeconds };
   }
 }

@@ -1,0 +1,7 @@
+<a class="event-attendee-card" [routerLink]="['/community/directory', attendee().directory_id]" [attr.aria-label]="'View ' + attendee().first_name + ' ' + attendee().last_name + ' profile'">
+  <app-profile-avatar size="compact" [photoUrl]="attendee().photo_url" [initials]="initials()" [altText]="attendee().first_name + ' ' + attendee().last_name + ' profile photo'" />
+  <div class="event-attendee-card__identity">
+    <h3>{{ attendee().first_name }} {{ attendee().last_name }}</h3>
+    @if (professionalSummary()) { <p>{{ professionalSummary() }}</p> }
+  </div>
+</a>

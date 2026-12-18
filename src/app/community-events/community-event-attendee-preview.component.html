@@ -1,0 +1,17 @@
+<section class="event-attendee-preview" aria-labelledby="event-attendee-preview-title">
+  <div class="event-attendee-preview__heading">
+    <h2 id="event-attendee-preview-title">Who's going</h2>
+    @if (preview()?.discovery_enabled) { <a class="event-attendee-preview__link" [routerLink]="['/community/events', eventPublicId, 'attendees']">{{ attendeeLinkLabel() }}</a> }
+  </div>
+  @if (loading()) { <p class="event-attendee-preview__state" role="status">Loading attendee information…</p> }
+  @else if (error() === 'unavailable') { <p class="event-attendee-preview__state">Attendee information is unavailable for this Event.</p> }
+  @else if (error() === 'server') { <div class="event-attendee-preview__error" role="alert"><p>Attendee information is temporarily unavailable.</p><button type="button" (click)="retry()">Try again</button></div> }
+  @else if (preview(); as data) {
+    @if (!data.discovery_enabled) { <p class="event-attendee-preview__state">Attendee discovery is not available for this Event.</p> }
+    @else {
+      @if (data.community_confirmed_count !== null) { <p class="event-attendee-preview__summary"><span class="event-attendee-preview__count-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="9" cy="8" r="3" /><path d="M3.5 19a5.5 5.5 0 0 1 11 0" /><path d="M15 5.5a3 3 0 0 1 0 5.8M16 14a4.5 4.5 0 0 1 4.5 5" /></svg></span><strong>{{ communityConfirmedCountLabel() }}</strong></p> }
+      @if (!data.attendees.length) { <p class="event-attendee-preview__state">No attendee profiles are visible for this Event.</p> }
+      @else { <p class="event-attendee-preview__helper">Only members who share their attendance are shown.</p><div class="event-attendee-preview__grid" aria-label="Visible Event attendees">@for (attendee of data.attendees; track attendee.directory_id) { <app-community-event-attendee-card [attendee]="attendee" /> }</div> }
+    }
+  }
+</section>
