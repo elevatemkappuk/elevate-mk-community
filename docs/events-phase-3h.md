@@ -1,6 +1,6 @@
 # Events Phase 3H - Community Attendee Discovery
 
-Status: **Phase 3H Community functional implementation checkpoint complete.**
+Status: **Phase 3H Community development and technical hardening complete.**
 The API contract in
 [EVENTS_PHASE_3H](../../elevate-mk-api/docs/EVENTS_PHASE_3H.md) is authoritative.
 
@@ -46,6 +46,26 @@ Explicit opt-outs remain hidden, while ambiguous legacy false values are
 preserved until their provenance can be established safely. Event discovery is enabled by default, and native registration being disabled
 does not remove otherwise eligible attendee discovery. No independent feature
 flag is planned.
+
+## Final development and hardening evidence — 2026-12-18
+
+The final Community regression run used `npx ng test --no-watch --no-progress`
+and passed 300/300 tests across 43 spec files, with zero failures and zero
+skips, in 8.40 seconds. Application/specification TypeScript checks, the
+production build and `git diff --check` passed. The final cross-repository
+local result was API 2,261, CRM 1,235 and Community 300 tests passed (3,796
+total).
+
+PostgreSQL concurrency/rollback verification and the independent security
+assessment/re-review were completed in the API repository. Community stale
+preference state, protected-state clearing, search response ordering and
+throttle error handling are included in the final implementation evidence.
+Existing non-blocking initial-bundle and stylesheet warnings remain. Formal
+browser/E2E and UAT, environment-specific deployment acceptance, production
+cache/throttle/CSRF configuration, gateway, HSTS and notification-worker/
+provider verification remain release gates. Windows execution limitations and
+the absence of exhaustive load testing also remain recorded. No production
+acceptance is implied.
 
 ## UI and security boundaries
 

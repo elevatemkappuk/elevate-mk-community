@@ -277,6 +277,23 @@ behavior, protected media delivery, and dependency vulnerability scanning
 remain operational or Phase 9 acceptance activities and are not represented
 as passed by this record.
 
+## Phase 3H final local hardening record — 18 December 2026
+
+The final Community Angular regression command was
+`npx ng test --no-watch --no-progress`: 43 spec files and 300 tests passed,
+with zero failures and zero skips, in 8.40 seconds. Application/specification
+TypeScript checks and `npx ng build --configuration production` passed. The
+build retains the documented non-blocking initial-bundle and stylesheet budget
+warnings. API and CRM final evidence is recorded in their repository-owned
+Phase 3H documents; the combined local result is 3,796 passed tests.
+
+This evidence does not establish production deployment acceptance. Browser/E2E
+and UAT, deployed-origin session/CSRF behavior, production shared cache and
+throttle configuration, gateway protection, HSTS, notification worker/provider
+verification, Windows-specific execution limits and exhaustive load testing
+remain release requirements. No dependency, production-data or deployment
+change is implied.
+
 ## Session and cookie deployment considerations
 
 Because Community uses Django session authentication, the frontend and API
