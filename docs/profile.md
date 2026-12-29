@@ -144,12 +144,14 @@ The browser accepts JPEG, PNG, and WebP files up to 5 MiB for immediate
 feedback. The backend remains authoritative for decoded-image limits,
 malformed files, animation, metadata normalization, and final storage. V1 has
 no cropper; photos are displayed with `object-fit: cover`, and initials remain
-the fallback when no photo exists or a temporary signed URL cannot be loaded.
+the fallback when no photo exists or the protected API image cannot be loaded.
 
-`photo_url` is an ephemeral backend-generated URL. The Community frontend does
-not persist it, construct S3 URLs, strip its query string, or add refresh
-timers. A fresh profile request supplies the current URL. Profile Photo does
-not contribute to Profile Progress.
+`photo_url` is an API-only backend-generated route. The Community frontend does
+not persist it, construct storage URLs, or add refresh timers. It retrieves the
+authorized image through the Community API with credentials, renders a
+temporary object URL, and revokes that object URL when the source changes, the
+image fails, or the component is destroyed. Profile Photo does not contribute
+to Profile Progress.
 
 ### Review acknowledgement
 
