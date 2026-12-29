@@ -153,6 +153,15 @@ temporary object URL, and revokes that object URL when the source changes, the
 image fails, or the component is destroyed. Profile Photo does not contribute
 to Profile Progress.
 
+For Community directory, connection, feed, attendee-list, own-profile, and
+edit-profile projections, the same API photo route is used. The avatar loader
+rejects direct external storage URLs, requests the route with the authenticated
+Community session, ignores late responses after a source or permission change,
+and revokes temporary object URLs on replacement and teardown. A failed or
+unauthorized delivery renders initials; it does not redirect to a signed
+storage URL. Browser verification of logout and live permission revocation is a
+Phase 9 acceptance check.
+
 ### Review acknowledgement
 
 ```text
