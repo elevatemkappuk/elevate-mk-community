@@ -1,10 +1,13 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { of, Subject, throwError } from 'rxjs';
 
 import { CommunityApiService, CommunityPost, ConnectionRequestRecord, DirectoryMember } from '../api/community-api.service';
 import { CommunityAuthService } from '../api/community-auth.service';
 import { CommunityProfileResponse, CommunityProfileService } from '../api/community-profile.service';
+import { API_CONFIG } from '../core/http/api-config';
 import { CommunityHomePageComponent } from './community-home-page.component';
 
 const member: DirectoryMember = {
@@ -27,7 +30,7 @@ const post = (id: string): CommunityPost => ({
 
 const profile = (overrides: Partial<CommunityProfileResponse> = {}): CommunityProfileResponse => ({
   person: { first_name: 'Amina', last_name: 'Zulu', location: 'Milton Keynes' },
-  community: { bio: 'Community builder', review_required: false, photo_url: 'https://example.test/photo.jpg', directory_id: 'member-1', directory_visible: true, email_visible: false, mobile_visible: false },
+  community: { bio: 'Community builder', review_required: false, photo_url: null, directory_id: 'member-1', directory_visible: true, email_visible: false, mobile_visible: false },
   professional: { job_title: 'Community director', company: 'Elevate MK', industry: { id: 1, slug: 'community', label: 'Community' }, career_stage: null, linkedin_url: '' },
   skills: [{ id: 1, name: 'Leadership', slug: 'leadership' }],
   interests: [{ id: 1, name: 'Community', slug: 'community' }],
@@ -46,6 +49,7 @@ describe('CommunityHomePageComponent', () => {
     declineConnection: ReturnType<typeof vi.fn>;
   };
   let profileService: { getProfile: ReturnType<typeof vi.fn> };
+  let http: HttpTestingController;
 
   async function createComponent(): Promise<void> {
     const authenticationEpoch$ = new Subject<number>();
@@ -53,12 +57,16 @@ describe('CommunityHomePageComponent', () => {
       imports: [CommunityHomePageComponent],
       providers: [
         provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: API_CONFIG, useValue: { apiBaseUrl: 'https://api.example.test/api/v1' } },
         { provide: CommunityAuthService, useValue: { currentUser: vi.fn(() => ({ id: 1, first_name: 'Amina', last_name: 'Zulu' })), authenticationEpoch$: authenticationEpoch$.asObservable(), getAuthenticationEpoch: vi.fn(() => 0), logout: vi.fn(() => of(void 0)) } },
         { provide: CommunityApiService, useValue: api },
         { provide: CommunityProfileService, useValue: profileService },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(CommunityHomePageComponent);
+    http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
   }
 
@@ -72,6 +80,8 @@ describe('CommunityHomePageComponent', () => {
     };
     profileService = { getProfile: vi.fn(() => of(profile())) };
   });
+
+  afterEach(() => http?.verify());
 
   function expectHomeOrder(hasRequests: boolean): void {
     const home = fixture.nativeElement as HTMLElement;
@@ -87,7 +97,10 @@ describe('CommunityHomePageComponent', () => {
 
   it('loads only a small authoritative incoming preview without blocking Home', async () => {
     api.getConnectionRequests.mockReturnValue(of({ count: 5, next: 'next', previous: null, results: [request('1'), request('2'), request('3'), request('4')] }));
+    profileService.getProfile.mockReturnValue(of(profile({ community: { ...profile().community, photo_url: '/api/v1/community/profile-photos/00000000-0000-0000-0000-000000000001/?context=profile' } })));
     await createComponent();
+    http.expectOne('https://api.example.test/api/v1/community/profile-photos/00000000-0000-0000-0000-000000000001/?context=profile').flush(new Blob(['image'], { type: 'image/jpeg' }));
+    fixture.detectChanges();
     expect(api.getConnectionRequests).toHaveBeenCalledWith('incoming', 1, 3);
     expect(fixture.nativeElement.textContent).toContain('Welcome, Amina.');
     expect(fixture.nativeElement.querySelectorAll('app-community-connection-card').length).toBe(3);
@@ -154,10 +167,12 @@ describe('CommunityHomePageComponent', () => {
 
   it('renders backend completion dimensions and an edit action without counting photo', async () => {
     profileService.getProfile.mockReturnValue(of(profile({
-      community: { ...profile().community, photo_url: 'https://example.test/photo.jpg' },
+      community: { ...profile().community, photo_url: '/api/v1/community/profile-photos/00000000-0000-0000-0000-000000000001/?context=profile' },
       completion: { name: true, professional_details: false, bio: true, skills: false, interests: false },
     })));
     await createComponent();
+    http.expectOne('https://api.example.test/api/v1/community/profile-photos/00000000-0000-0000-0000-000000000001/?context=profile').flush(new Blob(['image'], { type: 'image/jpeg' }));
+    fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('2 of 5 complete');
     expect(fixture.nativeElement.textContent).toContain('Edit profile');
     expect(fixture.nativeElement.querySelectorAll('.home-progress-list li').length).toBe(5);

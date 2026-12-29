@@ -498,3 +498,12 @@ Django Admin is unchanged.
 This document does not define deployment for Profile Photo storage,
 Directory, QR functionality, Community Playwright, Community staging E2E,
 speculative CDN/object storage or future deployment providers.
+
+## Phase 5D staging remediation (2026-12-29)
+
+The staging Community build was corrected to use the dedicated authenticated
+API base `https://crm-api.staging.elevatemk.org/api/v1`. The previous
+Community-API hostname caused protected profile-photo requests to target the
+wrong runtime origin. Profile photos continue to use the API delivery route,
+with credentials supplied by the existing interceptor, Blob URLs revoked on
+replacement/destruction, initials fallback, and no direct storage URL exposure.

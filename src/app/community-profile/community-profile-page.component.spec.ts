@@ -1,9 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
 
 import { CommunityAuthService } from '../api/community-auth.service';
 import { CommunityProfileResponse, CommunityProfileService } from '../api/community-profile.service';
+import { API_CONFIG } from '../core/http/api-config';
 import { CommunityProfilePageComponent } from './community-profile-page.component';
 
 const profile: CommunityProfileResponse = {
@@ -23,6 +26,7 @@ describe('CommunityProfilePageComponent', () => {
   let fixture: ComponentFixture<CommunityProfilePageComponent>;
   let profileService: { getProfile: ReturnType<typeof vi.fn> };
   let auth: { logout: ReturnType<typeof vi.fn> };
+  let http: HttpTestingController;
 
   beforeEach(async () => {
     profileService = { getProfile: vi.fn(() => of(profile)) };
@@ -31,13 +35,19 @@ describe('CommunityProfilePageComponent', () => {
       imports: [CommunityProfilePageComponent],
       providers: [
         provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: API_CONFIG, useValue: { apiBaseUrl: 'https://api.example.test/api/v1' } },
         { provide: CommunityProfileService, useValue: profileService },
         { provide: CommunityAuthService, useValue: auth },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(CommunityProfilePageComponent);
+    http = TestBed.inject(HttpTestingController);
     fixture.detectChanges();
   });
+
+  afterEach(() => http.verify());
 
   it('renders the composed profile, completion checklist, and review banner', () => {
     const element = fixture.nativeElement as HTMLElement;
@@ -65,8 +75,10 @@ describe('CommunityProfilePageComponent', () => {
   });
 
   it('renders the returned profile photo while keeping Profile Progress backend-driven', () => {
-    profileService.getProfile.mockReturnValue(of({ ...profile, community: { ...profile.community, photo_url: 'https://example.test/photo.jpg?signature=temporary' } }));
+    profileService.getProfile.mockReturnValue(of({ ...profile, community: { ...profile.community, photo_url: '/api/v1/community/profile-photos/00000000-0000-0000-0000-000000000001/?context=profile' } }));
     fixture = TestBed.createComponent(CommunityProfilePageComponent);
+    fixture.detectChanges();
+    http.expectOne('https://api.example.test/api/v1/community/profile-photos/00000000-0000-0000-0000-000000000001/?context=profile').flush(new Blob(['image'], { type: 'image/jpeg' }));
     fixture.detectChanges();
     const image = fixture.nativeElement.querySelector('app-profile-avatar img') as HTMLImageElement;
     expect(image).not.toBeNull();
